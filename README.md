@@ -60,49 +60,13 @@ Companion is an Android lifestyle management app built with Kotlin and Jetpack C
 
 ---
 
-## Local Setup
+## Download APK
 
-### Prerequisites
-- Android Studio (or JDK 21 + Android SDK)
-- A Groq API key from [console.groq.com/keys](https://console.groq.com/keys)
-- A Firebase project configured for package `com.aistudio.companion.krmxqv`
+Download the latest signed Android APKs from the [v1.0.0 Release](https://github.com/smtoha/companion/releases/tag/v1.0.0):
 
-### Steps
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/smtoha/companion.git
-   cd companion
-   ```
-2. Create your local `.env` file from `.env.example` and add your Groq API key:
-   ```bash
-   cp .env.example .env
-   ```
-   ```env
-   GROQ_API_KEY=your_groq_api_key_here
-   ```
-   `.env` is gitignored and injected into `BuildConfig.GROQ_API_KEY` at build time by the Secrets Gradle Plugin.
-3. Ensure `app/google-services.json` matches your Firebase project and add your debug/release **SHA-1** and **SHA-256** fingerprints in **Firebase Console → Project Settings → Your Apps (`com.aistudio.companion.krmxqv`)** so Google Sign-In works on physical devices.
-4. Build the APK:
-   ```bash
-   # Debug APK
-   ./gradlew :app:assembleDebug
+| Build | File | Size | Notes |
+| :--- | :--- | :--- | :--- |
+| **Release (Recommended)** | [Companion-v1.0-release.apk](https://github.com/smtoha/companion/releases/download/v1.0.0/Companion-v1.0-release.apk) | ~20 MB | Optimized build for daily use on Android devices |
+| **Debug** | [Companion-v1.0-debug.apk](https://github.com/smtoha/companion/releases/download/v1.0.0/Companion-v1.0-debug.apk) | ~27 MB | Debug build for testing and development |
 
-   # Release APK (requires my-upload-key.jks, STORE_PASSWORD, and KEY_PASSWORD)
-   ./gradlew :app:assembleRelease
-   ```
-
----
-
-## Automated APK Builds (GitHub Actions)
-
-The workflow at [`.github/workflows/build-android-apk.yml`](.github/workflows/build-android-apk.yml) automatically builds signed Release and Debug APKs on pushes to `main` (affecting Android source/build files) or manual dispatch, and uploads them as workflow artifacts (`companion-release-apk` and `companion-debug-apk`).
-
-Configure the following **Repository Secrets** under **Settings → Secrets and variables → Actions**:
-
-| Secret | Description |
-| :--- | :--- |
-| `GROQ_API_KEY` | Groq API key injected into `.env` during the build |
-| `RELEASE_KEYSTORE_BASE64` | Base64-encoded `my-upload-key.jks` release keystore |
-| `RELEASE_STORE_PASSWORD` | Password for the release keystore |
-| `RELEASE_KEY_PASSWORD` | Password for the `upload` key alias |
-| `DEBUG_KEYSTORE_BASE64` | Base64-encoded `debug.keystore` for consistent debug signing |
+> To install on your Android device, download the APK and allow **Install unknown apps** when prompted.
