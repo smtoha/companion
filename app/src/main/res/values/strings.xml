@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Companion</string>
+    <string name="widget_label">Companion Glass</string>
+    <string name="widget_description">Frosted glass glance for next prayer, monthly spend, and today\'s tasks.</string>
+</resources>

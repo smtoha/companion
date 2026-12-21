@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidMonthKey(val) {
+      return val is string && val.size() == 7 && val.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isValidTimeHHmm(val) {
+      return val is string && val.size() == 5 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    // Entity Validators
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.themeMode in ['dark', 'light', 'system'] &&
+             data.language in ['en', 'bn'] &&
+             data.currencyCode in ['BDT', 'USD', 'EUR', 'GBP', 'SAR', 'INR'] &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.calculationMethod in ['KARACHI', 'MWL', 'ISNA', 'EGYPT', 'MAKKAH'] &&
+             data.asrJuristic in ['HANAFI', 'SHAFII'] &&
+             (!('fajrOffset' in data) || (data.fajrOffset is int && data.fajrOffset >= -60 && data.fajrOffset <= 60)) &&
+             (!('dhuhrOffset' in data) || (data.dhuhrOffset is int && data.dhuhrOffset >= -60 && data.dhuhrOffset <= 60)) &&
+             (!('asrOffset' in data) || (data.asrOffset is int && data.asrOffset >= -60 && data.asrOffset <= 60)) &&
+             (!('maghribOffset' in data) || (data.maghribOffset is int && data.maghribOffset >= -60 && data.maghribOffset <= 60)) &&
+             (!('ishaOffset' in data) || (data.ishaOffset is int && data.ishaOffset >= -60 && data.ishaOffset <= 60)) &&
+             data.monthlyBudget is number && data.monthlyBudget >= 0 && data.monthlyBudget <= 1000000000 &&
+             (!('ramadanMode' in data) || data.ramadanMode is bool) &&
+             (!('ramadanDayOffset' in data) || (data.ramadanDayOffset is int && data.ramadanDayOffset >= -3 && data.ramadanDayOffset <= 3)) &&
+             (!('fajrAlarm' in data) || data.fajrAlarm is bool) &&
+             (!('dhuhrAlarm' in data) || data.dhuhrAlarm is bool) &&
+             (!('asrAlarm' in data) || data.asrAlarm is bool) &&
+             (!('maghribAlarm' in data) || data.maghribAlarm is bool) &&
+             (!('ishaAlarm' in data) || data.ishaAlarm is bool) &&
+             (!('sehriAlarm' in data) || data.sehriAlarm is bool) &&
+             (!('iftarAlarm' in data) || data.iftarAlarm is bool) &&
+             (!('prayerNotifyMinutesBefore' in data) || (data.prayerNotifyMinutesBefore is int && data.prayerNotifyMinutesBefore >= 0 && data.prayerNotifyMinutesBefore <= 60)) &&
+             (!('prayerAlarmSound' in data) || data.prayerAlarmSound in ['adhan', 'default', 'gentle']);
+    }
+
+    function isValidPrayerLog(data, userId, dateKey) {
+      return data.userId == userId &&
+             data.dateKey == dateKey &&
+             isValidDateKey(data.dateKey) &&
+             data.fajrDone is bool &&
+             data.dhuhrDone is bool &&
+             data.asrDone is bool &&
+             data.maghribDone is bool &&
+             data.ishaDone is bool &&
+             data.fastingStatus in ['none', 'fasting', 'completed', 'missed'];
+    }
+
+    function isValidTasbihLog(data, userId) {
+      return data.userId == userId &&
+             data.dhikrTitle is string && data.dhikrTitle.size() >= 1 && data.dhikrTitle.size() <= 120 &&
+             (!('arabicText' in data) || (data.arabicText is string && data.arabicText.size() <= 200)) &&
+             data.count is int && data.count >= 1 && data.count <= 100000 &&
+             data.target is int && data.target >= 1 && data.target <= 100000 &&
+             isValidDateKey(data.dateKey);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+             data.type in ['expense', 'income'] &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40 &&
+             isValidDateKey(data.dateKey) &&
+             isValidMonthKey(data.monthKey);
+    }
+
+    function isValidCategoryBudget(data, userId) {
+      return data.userId == userId &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+             data.monthlyLimit is number && data.monthlyLimit >= 0 && data.monthlyLimit <= 1000000000 &&
+             data.customCategory is bool;
+    }
+
+    function isValidSavingsGoal(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.targetAmount is number && data.targetAmount > 0 && data.targetAmount <= 1000000000 &&
+             data.savedAmount is number && data.savedAmount >= 0 && data.savedAmount <= 1000000000 &&
+             (!('deadlineDateKey' in data) || (data.deadlineDateKey is string && data.deadlineDateKey.size() <= 10));
+    }
+
+    function isValidTaskItem(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             isValidDateKey(data.dateKey) &&
+             isValidTimeHHmm(data.timeHHmm) &&
+             data.priority in ['low', 'medium', 'high'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.completed is bool &&
+             data.reminderEnabled is bool &&
+             data.repeatRule in ['none', 'daily', 'weekly', 'weekdays', 'monthly'] &&
+             data.soundType in ['default', 'adhan', 'gentle', 'urgent'] &&
+             data.vibrate is bool;
+    }
+
+    function isValidAlarmItem(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             isValidTimeHHmm(data.timeHHmm) &&
+             (!('dateKey' in data) || (data.dateKey is string && data.dateKey.size() <= 10)) &&
+             data.repeatRule in ['none', 'daily', 'weekly', 'weekdays', 'friday'] &&
+             data.enabled is bool &&
+             data.soundType in ['default', 'adhan', 'gentle', 'urgent'] &&
+             data.vibrate is bool &&
+             data.snoozeMinutes is int && data.snoozeMinutes >= 1 && data.snoozeMinutes <= 60;
+    }
+
+    function isValidRecurringTransaction(data, userId) {
+      return data.userId == userId &&
+             data.type in ['expense', 'income'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40 &&
+             data.dayOfMonth is int && data.dayOfMonth >= 1 && data.dayOfMonth <= 28 &&
+             (!('lastAppliedMonthKey' in data) || (data.lastAppliedMonthKey is string && data.lastAppliedMonthKey.size() <= 7)) &&
+             data.active is bool;
+    }
+
+    // 1. User Profile & Settings
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'themeMode', 'language', 'currencyCode', 'cityName', 'latitude', 'longitude', 'calculationMethod', 'asrJuristic', 'monthlyBudget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'themeMode', 'language', 'currencyCode',
+                         'cityName', 'latitude', 'longitude', 'calculationMethod', 'asrJuristic',
+                         'fajrOffset', 'dhuhrOffset', 'asrOffset', 'maghribOffset', 'ishaOffset',
+                         'monthlyBudget', 'ramadanMode', 'ramadanDayOffset',
+                         'fajrAlarm', 'dhuhrAlarm', 'asrAlarm', 'maghribAlarm', 'ishaAlarm',
+                         'sehriAlarm', 'iftarAlarm', 'prayerNotifyMinutesBefore', 'prayerAlarmSound',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'themeMode', 'language', 'currencyCode',
+                         'cityName', 'latitude', 'longitude', 'calculationMethod', 'asrJuristic',
+                         'fajrOffset', 'dhuhrOffset', 'asrOffset', 'maghribOffset', 'ishaOffset',
+                         'monthlyBudget', 'ramadanMode', 'ramadanDayOffset',
+                         'fajrAlarm', 'dhuhrAlarm', 'asrAlarm', 'maghribAlarm', 'ishaAlarm',
+                         'sehriAlarm', 'iftarAlarm', 'prayerNotifyMinutesBefore', 'prayerAlarmSound',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Daily Prayer & Fasting Logs
+      match /prayerLogs/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidPrayerLog(incoming(), userId, dateKey) &&
+                         incoming().keys().hasAll(['userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'fastingStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'fastingStatus', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidPrayerLog(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'fastingStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      // 3. Tasbih Logs
+      match /tasbihLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidTasbihLog(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'dhikrTitle', 'count', 'target', 'dateKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dhikrTitle', 'arabicText', 'count', 'target', 'dateKey', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidTasbihLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dhikrTitle', 'arabicText', 'count', 'target', 'dateKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // 4. Financial Transactions
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'type', 'amount', 'category', 'title', 'paymentMethod', 'dateKey', 'monthKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'amount', 'category', 'title', 'note', 'paymentMethod', 'dateKey', 'monthKey', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'category', 'title', 'note', 'paymentMethod', 'dateKey', 'monthKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      // 5. Category Budgets & Custom Categories
+      match /categoryBudgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(budgetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidCategoryBudget(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'categoryName', 'monthlyLimit', 'customCategory', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'categoryName', 'monthlyLimit', 'customCategory', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidCategoryBudget(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['categoryName', 'monthlyLimit', 'customCategory', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(budgetId);
+      }
+
+      // 6. Savings Goals
+      match /savingsGoals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         isValidSavingsGoal(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'targetAmount', 'savedAmount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'targetAmount', 'savedAmount', 'deadlineDateKey', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         isValidSavingsGoal(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetAmount', 'savedAmount', 'deadlineDateKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // 7. Essential Tasks
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTaskItem(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'dateKey', 'timeHHmm', 'priority', 'category', 'completed', 'reminderEnabled', 'repeatRule', 'soundType', 'vibrate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'dateKey', 'timeHHmm', 'priority', 'category', 'completed', 'reminderEnabled', 'repeatRule', 'soundType', 'vibrate', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTaskItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'dateKey', 'timeHHmm', 'priority', 'category', 'completed', 'reminderEnabled', 'repeatRule', 'soundType', 'vibrate', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // 8. Dedicated Alarms
+      match /alarms/{alarmId} {
+        allow get: if isOwner(userId) && isValidId(alarmId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         isValidAlarmItem(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'timeHHmm', 'repeatRule', 'enabled', 'soundType', 'vibrate', 'snoozeMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'timeHHmm', 'dateKey', 'repeatRule', 'enabled', 'soundType', 'vibrate', 'snoozeMinutes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         isValidAlarmItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'timeHHmm', 'dateKey', 'repeatRule', 'enabled', 'soundType', 'vibrate', 'snoozeMinutes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(alarmId);
+      }
+
+      // 9. Recurring Bills & Income Templates
+      match /recurringTransactions/{templateId} {
+        allow get: if isOwner(userId) && isValidId(templateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(templateId) &&
+                         isValidRecurringTransaction(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'type', 'title', 'amount', 'category', 'paymentMethod', 'dayOfMonth', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'title', 'amount', 'category', 'paymentMethod', 'dayOfMonth', 'lastAppliedMonthKey', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(templateId) &&
+                         isValidRecurringTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'amount', 'category', 'paymentMethod', 'dayOfMonth', 'lastAppliedMonthKey', 'active', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(templateId);
+      }
+    }
+  }
+}

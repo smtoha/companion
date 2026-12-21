@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle luminous moon crescent above dome -->
+    <path
+        android:fillColor="#FFF5E6C8"
+        android:pathData="M56.2,23.5 C51.4,24.2 48.2,28.8 49.1,33.6 C49.9,37.8 53.7,40.7 57.9,40.4 C54.5,39.7 52.3,36.4 52.8,32.7 C53.2,29.5 55.6,26.8 58.6,25.9 C57.8,24.8 57.0,24.0 56.2,23.5 Z" />
+
+    <!-- Central mosque spire and grand dome -->
+    <path
+        android:fillColor="#FFD8B978"
+        android:pathData="M54,41 L55.2,45.5 C61.5,48.0 66.5,53.5 66.5,61 L66.5,66 L41.5,66 L41.5,61 C41.5,53.5 46.5,48.0 52.8,45.5 Z" />
+
+    <!-- Mosque base hall and arched doorway cutout -->
+    <path
+        android:fillColor="#FFD8B978"
+        android:fillType="evenOdd"
+        android:pathData="M34,66 L74,66 L74,79 L34,79 Z M54,68.5 C50.5,68.5 48.5,71.2 48.5,74.5 L48.5,79 L59.5,79 L59.5,74.5 C59.5,71.2 57.5,68.5 54,68.5 Z" />
+
+    <!-- Left minaret -->
+    <path
+        android:fillColor="#FFC9A660"
+        android:pathData="M32.5,43 L34.8,48 L34.8,79 L30.2,79 L30.2,48 Z" />
+    <!-- Left minaret balcony -->
+    <path
+        android:fillColor="#FFEAD09A"
+        android:pathData="M28.8,54 L36.2,54 L36.2,56 L28.8,56 Z" />
+
+    <!-- Right minaret -->
+    <path
+        android:fillColor="#FFC9A660"
+        android:pathData="M75.5,43 L77.8,48 L77.8,79 L73.2,79 L73.2,48 Z" />
+    <!-- Right minaret balcony -->
+    <path
+        android:fillColor="#FFEAD09A"
+        android:pathData="M71.8,54 L79.2,54 L79.2,56 L71.8,56 Z" />
+
+    <!-- Subtle decorative stars -->
+    <path
+        android:fillColor="#99D8B978"
+        android:pathData="M37,33 L38.2,35.5 L40.7,36.7 L38.2,37.9 L37,40.4 L35.8,37.9 L33.3,36.7 L35.8,35.5 Z" />
+    <path
+        android:fillColor="#9979A9E8"
+        android:pathData="M71,30 L72,32 L74,33 L72,34 L71,36 L70,34 L68,33 L70,32 Z" />
+</vector>

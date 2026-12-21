@@ -1,0 +1,6 @@
+{
+  "name": "Companion",
+  "description": "Your Faith. Your Finances. Your Daily Life. An Android personal lifestyle management app combining Islamic Companion, Personal Money Management, and Essential Tasks with an AI Voice Assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

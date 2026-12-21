@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Authenticated user profile, app preferences, location, prayer calculation settings, and monthly budget.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "themeMode": { "type": "string", "enum": ["dark", "light", "system"] },
+        "language": { "type": "string", "enum": ["en", "bn"] },
+        "currencyCode": { "type": "string", "enum": ["BDT", "USD", "EUR", "GBP", "SAR", "INR"] },
+        "cityName": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "calculationMethod": { "type": "string", "enum": ["KARACHI", "MWL", "ISNA", "EGYPT", "MAKKAH"] },
+        "asrJuristic": { "type": "string", "enum": ["HANAFI", "SHAFII"] },
+        "fajrOffset": { "type": "integer" },
+        "dhuhrOffset": { "type": "integer" },
+        "asrOffset": { "type": "integer" },
+        "maghribOffset": { "type": "integer" },
+        "ishaOffset": { "type": "integer" },
+        "monthlyBudget": { "type": "number" },
+        "ramadanMode": { "type": "boolean" },
+        "ramadanDayOffset": { "type": "integer" },
+        "fajrAlarm": { "type": "boolean" },
+        "dhuhrAlarm": { "type": "boolean" },
+        "asrAlarm": { "type": "boolean" },
+        "maghribAlarm": { "type": "boolean" },
+        "ishaAlarm": { "type": "boolean" },
+        "sehriAlarm": { "type": "boolean" },
+        "iftarAlarm": { "type": "boolean" },
+        "prayerNotifyMinutesBefore": { "type": "integer" },
+        "prayerAlarmSound": { "type": "string", "enum": ["adhan", "default", "gentle"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "themeMode", "language", "currencyCode", "cityName", "latitude", "longitude", "calculationMethod", "asrJuristic", "monthlyBudget", "createdAt", "updatedAt"]
+    },
+    "PrayerLog": {
+      "title": "PrayerLog",
+      "description": "Daily prayer completion and Ramadan fasting log keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "fajrDone": { "type": "boolean" },
+        "dhuhrDone": { "type": "boolean" },
+        "asrDone": { "type": "boolean" },
+        "maghribDone": { "type": "boolean" },
+        "ishaDone": { "type": "boolean" },
+        "fastingStatus": { "type": "string", "enum": ["none", "fasting", "completed", "missed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "fajrDone", "dhuhrDone", "asrDone", "maghribDone", "ishaDone", "fastingStatus", "createdAt", "updatedAt"]
+    },
+    "TasbihLog": {
+      "title": "TasbihLog",
+      "description": "Saved digital tasbih session record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dhikrTitle": { "type": "string" },
+        "arabicText": { "type": "string" },
+        "count": { "type": "integer" },
+        "target": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dhikrTitle", "count", "target", "dateKey", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Personal income or expense entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["expense", "income"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "note": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "category", "title", "paymentMethod", "dateKey", "monthKey", "createdAt", "updatedAt"]
+    },
+    "CategoryBudget": {
+      "title": "CategoryBudget",
+      "description": "Category monthly budget limit or custom expense category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "monthlyLimit": { "type": "number" },
+        "customCategory": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "categoryName", "monthlyLimit", "customCategory", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Personal savings goal with target and current saved amount.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "deadlineDateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetAmount", "savedAmount", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Essential task with priority, category, reminder, and repeat configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "timeHHmm": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "repeatRule": { "type": "string", "enum": ["none", "daily", "weekly", "weekdays", "monthly"] },
+        "soundType": { "type": "string", "enum": ["default", "adhan", "gentle", "urgent"] },
+        "vibrate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dateKey", "timeHHmm", "priority", "category", "completed", "reminderEnabled", "repeatRule", "soundType", "vibrate", "createdAt", "updatedAt"]
+    },
+    "AlarmItem": {
+      "title": "AlarmItem",
+      "description": "Dedicated alarm with repeat schedule, sound, vibration, and snooze configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "timeHHmm": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "repeatRule": { "type": "string", "enum": ["none", "daily", "weekly", "weekdays", "friday"] },
+        "enabled": { "type": "boolean" },
+        "soundType": { "type": "string", "enum": ["default", "adhan", "gentle", "urgent"] },
+        "vibrate": { "type": "boolean" },
+        "snoozeMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "timeHHmm", "repeatRule", "enabled", "soundType", "vibrate", "snoozeMinutes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User profile, prayer configuration, theme, language, and budget settings."
+    },
+    "/users/{userId}/prayerLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/PrayerLog" },
+      "description": "Daily prayer completion and Ramadan fasting records."
+    },
+    "/users/{userId}/tasbihLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TasbihLog" },
+      "description": "Saved Tasbih sessions."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User income and expense transactions."
+    },
+    "/users/{userId}/categoryBudgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "Category spending limits and custom categories."
+    },
+    "/users/{userId}/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "User savings goals."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User tasks and reminders."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/AlarmItem" },
+      "description": "User standalone alarms."
+    }
+  }
+}
