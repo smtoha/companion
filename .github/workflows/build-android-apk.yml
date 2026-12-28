@@ -51,8 +51,8 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
           if [ -z "$GROQ_API_KEY" ]; then
-            echo "::error::GROQ_API_KEY secret is missing"
-            exit 1
+            # The app no longer needs a bundled key: users can add their own in Settings > AI setup.
+            echo "::warning::GROQ_API_KEY secret is not set; building without a bundled AI key"
           fi
           echo "GROQ_API_KEY=$GROQ_API_KEY" > .env
           echo "Environment prepared (GROQ_API_KEY length: ${#GROQ_API_KEY})"

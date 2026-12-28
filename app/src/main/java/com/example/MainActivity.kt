@@ -1,6 +1,12 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,6 +23,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,6 +99,7 @@ import com.example.ui.screens.MoneyScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TasksScreen
 import com.example.ui.screens.VoiceAssistantScreen
+import com.example.ui.theme.AppStylePrefs
 import com.example.ui.theme.CompanionTheme
 import com.example.viewmodel.CompanionViewModel
 import com.google.firebase.Firebase
@@ -115,6 +124,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun CompanionRoot() {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val rootContext = LocalContext.current
+    val appStyle by remember(rootContext) { AppStylePrefs.styleFlow(rootContext) }.collectAsStateWithLifecycle()
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -125,7 +136,7 @@ private fun CompanionRoot() {
     }
 
     if (currentUser == null) {
-        CompanionTheme(themeMode = "light") {
+        CompanionTheme(themeMode = "light", appStyle = appStyle) {
             CompositionLocalProvider(LocalAppStrings provides EnglishStrings) {
                 AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
             }
@@ -176,6 +187,19 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
     val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
     val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val appStyle by remember(context) { AppStylePrefs.styleFlow(context) }.collectAsStateWithLifecycle()
+
+    // Android 13+ needs the user's OK before any prayer, task or alarm notification can show.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: Home, 1: Deen, 2: Money, 3: Tasks
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -196,7 +220,7 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
 
     val appStrings = if (settings.language == "bn") BanglaStrings else EnglishStrings
 
-    CompanionTheme(themeMode = settings.themeMode) {
+    CompanionTheme(themeMode = settings.themeMode, appStyle = appStyle) {
         CompositionLocalProvider(LocalAppStrings provides appStrings) {
             val s = strings()
             val c = CompanionTheme.colors
@@ -260,22 +284,13 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
                             contentWindowInsets = WindowInsets.statusBars,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             floatingActionButton = {
-                                // Glowing Lavender-Blue Liquid Glass Floating Mic Button matching Companion v1.0 Home!
-                                if ((selectedTab == 0 || selectedTab == 3) && !showSettings && !showVoiceAssistant) {
+                                // On wide screens (navigation rail) the mic sits in a floating button.
+                                if (useRail && !showSettings && !showVoiceAssistant) {
                                     Box(
                                         modifier = Modifier
-                                            .padding(bottom = if (!useRail) 4.dp else 0.dp)
-                                            .size(62.dp)
+                                            .size(60.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0x457C74FF))
-                                            .padding(4.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                Brush.linearGradient(
-                                                    listOf(Color(0xFF7B76FF), Color(0xFF476BFF))
-                                                )
-                                            )
-                                            .border(1.5.dp, Color(0xCCFFFFFF), CircleShape)
+                                            .background(c.fabBrush)
                                             .clickable { showVoiceAssistant = true }
                                             .testTag("floating_ai_mic_fab"),
                                         contentAlignment = Alignment.Center
@@ -295,7 +310,9 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
                                     FloatingGlassNavBar(
                                         destinations = destinations,
                                         selectedTab = selectedTab,
-                                        onSelectTab = { selectedTab = it }
+                                        onSelectTab = { selectedTab = it },
+                                        micLabel = s.talkToAi,
+                                        onMicClick = { showVoiceAssistant = true }
                                     )
                                 }
                             }
@@ -411,6 +428,8 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
                 ) {
                     SettingsScreen(
                         settings = settings,
+                        appStyle = appStyle,
+                        onSelectStyle = { AppStylePrefs.setStyle(context, it) },
                         onUpdateSettings = viewModel::updateSettings,
                         onSignOut = {
                             showSettings = false
@@ -452,56 +471,50 @@ private fun CompanionAuthenticatedShell(currentUserId: String) {
 }
 
 /**
- * Floating iOS Liquid Transparent Glass Navigation Bar with full system navigation bar inset handling
- * and royal cobalt blue active icon & icy blue halo pill matching the Companion v1.0 showcase.
+ * Bottom bar for the active style: Home and Deen on the left, a round mic button in the middle
+ * that opens Companion AI, and Money and Tasks on the right.
  */
 @Composable
 private fun FloatingGlassNavBar(
     destinations: List<NavDest>,
     selectedTab: Int,
-    onSelectTab: (Int) -> Unit
+    onSelectTab: (Int) -> Unit,
+    micLabel: String,
+    onMicClick: () -> Unit
 ) {
     val c = CompanionTheme.colors
-    val activeBlue = c.accentBlue
-    val dockShape = RoundedCornerShape(28.dp)
+    val dockShape = RoundedCornerShape(32.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(dockShape)
-                .background(
-                    Brush.linearGradient(
-                        if (c.isDark) listOf(Color(0xDE101C36), Color(0xD10A1224))
-                        else listOf(Color(0xF0FFFFFF), Color(0xDCEEF4FF))
-                    )
-                )
-                .border(
-                    width = 1.1.dp,
-                    brush = Brush.linearGradient(listOf(c.glassBorderTop, c.glassBorderBottom)),
-                    shape = dockShape
-                )
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .background(c.navGlassBg)
+                .border(width = 1.dp, color = c.borderSubtle, shape = dockShape)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            destinations.forEach { dest ->
+            destinations.forEachIndexed { pos, dest ->
+                if (pos == destinations.size / 2) {
+                    // Space for the centre mic button
+                    Spacer(Modifier.width(68.dp))
+                }
                 val active = selectedTab == dest.index
+                val tint = if (active) c.navActive else c.navIdle
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .height(54.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            if (active) activeBlue.copy(alpha = if (c.isDark) 0.18f else 0.12f)
-                            else Color.Transparent
-                        )
+                        .background(if (active && c.navActivePill) c.primary else Color.Transparent)
                         .clickable { onSelectTab(dest.index) }
                         .testTag(dest.testTag),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -510,7 +523,7 @@ private fun FloatingGlassNavBar(
                     Icon(
                         imageVector = if (active) dest.selectedIcon else dest.unselectedIcon,
                         contentDescription = dest.label,
-                        tint = if (active) activeBlue else c.textSecondary,
+                        tint = tint,
                         modifier = Modifier.size(23.dp)
                     )
                     Spacer(Modifier.height(2.dp))
@@ -518,11 +531,34 @@ private fun FloatingGlassNavBar(
                         text = dest.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) activeBlue else c.textSecondary,
+                        color = tint,
                         maxLines = 1
                     )
                 }
             }
+        }
+
+        // Centre mic button, lifted above the bar
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-20).dp)
+                .size(66.dp)
+                .clip(CircleShape)
+                .background(c.bgPrimary)
+                .padding(5.dp)
+                .clip(CircleShape)
+                .background(c.fabBrush)
+                .clickable(onClick = onMicClick)
+                .testTag("floating_ai_mic_fab"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Mic,
+                contentDescription = micLabel,
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
+            )
         }
     }
 }

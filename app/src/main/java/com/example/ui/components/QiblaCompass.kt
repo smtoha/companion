@@ -201,7 +201,6 @@ fun QiblaCompassCard(
 
     CompanionCard(
         modifier = modifier.fillMaxWidth().testTag("qibla_compass_card"),
-        cornerRadius = 26.dp,
         borderColor = if (isAligned) c.success.copy(alpha = 0.75f) else Color.Unspecified
     ) {
         Row(

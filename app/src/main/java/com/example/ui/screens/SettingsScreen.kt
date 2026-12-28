@@ -67,6 +67,7 @@ import com.example.islamic.LocationHelper
 import com.example.islamic.PresetCities
 import com.example.ui.components.CompanionCard
 import com.example.ui.i18n.strings
+import com.example.ui.theme.AppStyle
 import com.example.ui.theme.CompanionTheme
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -75,6 +76,8 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
+    appStyle: AppStyle = AppStyle.EMERALD,
+    onSelectStyle: (AppStyle) -> Unit = {},
     onUpdateSettings: (Map<String, Any>, String?) -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit
@@ -200,6 +203,10 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
+                Text("Style", style = MaterialTheme.typography.titleMedium, color = c.accentGold)
+                Spacer(Modifier.height(8.dp))
+                AppStylePicker(selected = appStyle, onSelect = onSelectStyle)
+                Spacer(Modifier.height(14.dp))
                 Text(s.languageLabel, style = MaterialTheme.typography.titleMedium, color = c.accentGold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,6 +224,11 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        // 2b. AI setup (own API key, address and models)
+        item {
+            AiSetupCard()
         }
 
         // 3. Currency & Monthly Budget

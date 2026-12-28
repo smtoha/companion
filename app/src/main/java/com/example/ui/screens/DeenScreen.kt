@@ -199,7 +199,7 @@ fun DeenScreen(
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(
-                                Brush.linearGradient(listOf(Color(0xFF5A92FF), Color(0xFF3366EE)))
+                                c.heroBrush
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -237,7 +237,7 @@ fun DeenScreen(
                         .clip(RoundedCornerShape(26.dp))
                         .border(
                             width = 1.2.dp,
-                            brush = Brush.linearGradient(listOf(Color(0xCCFFFFFF), Color(0x44A7C6FF))),
+                            brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))),
                             shape = RoundedCornerShape(26.dp)
                         )
                 ) {
@@ -283,10 +283,9 @@ fun DeenScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if (c.isDark) Brush.horizontalGradient(listOf(Color(0x4436528C), Color(0x33243B6E)))
-                            else Brush.horizontalGradient(listOf(Color(0xCC5B73A4), Color(0xCC4B6496)))
+                            Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.22f), Color.Black.copy(alpha = 0.12f)))
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(50))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
                         .padding(4.dp)
                 ) {
                     Row(
@@ -310,7 +309,7 @@ fun DeenScreen(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) Color(0xFF111B33) else Color(0xF0FFFFFF)
+                                    color = if (active) c.primary else c.heroText
                                 )
                             }
                         }
@@ -324,7 +323,7 @@ fun DeenScreen(
             // 0: PRAYER TIMES
             0 -> {
                 item {
-                    CompanionCard(cornerRadius = 24.dp, contentPadding = PaddingValues(16.dp)) {
+                    CompanionCard(contentPadding = PaddingValues(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -375,11 +374,11 @@ fun DeenScreen(
                             PrayerName.ISHA to (todayPrayerLog?.ishaDone == true)
                         )
                         val dotColors = mapOf(
-                            PrayerName.FAJR to Color(0xFF3B74FF),
-                            PrayerName.DHUHR to Color(0xFF17A868),
-                            PrayerName.ASR to Color(0xFF28B9D6),
-                            PrayerName.MAGHRIB to Color(0xFF3B74FF),
-                            PrayerName.ISHA to Color(0xFF22B07D)
+                            PrayerName.FAJR to c.primary,
+                            PrayerName.DHUHR to c.accentGold,
+                            PrayerName.ASR to c.primary,
+                            PrayerName.MAGHRIB to c.accentGold,
+                            PrayerName.ISHA to c.primary
                         )
 
                         val prayers = todaySchedule.fivePrayers()
@@ -391,7 +390,7 @@ fun DeenScreen(
 
                             val rowBg by animateColorAsState(
                                 targetValue = if (isNext) {
-                                    if (c.isDark) Color(0x383B74FF) else Color(0x3D6BA1FF)
+                                    c.primarySoft
                                 } else Color.Transparent,
                                 label = "prayerRowBg"
                             )
@@ -406,7 +405,7 @@ fun DeenScreen(
                                         if (isNext) {
                                             Modifier.border(
                                                 1.dp,
-                                                Color(0x887BAEFF),
+                                                c.primary.copy(alpha = 0.45f),
                                                 RoundedCornerShape(16.dp)
                                             )
                                         } else Modifier
@@ -434,14 +433,14 @@ fun DeenScreen(
                                                     .size(30.dp)
                                                     .clip(CircleShape)
                                                     .background(
-                                                        Brush.linearGradient(listOf(Color(0xFF5690FF), Color(0xFF2C60E8)))
+                                                        c.heroBrush
                                                     ),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Filled.Mosque,
                                                     contentDescription = "Next prayer",
-                                                    tint = Color.White,
+                                                    tint = c.heroText,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
@@ -505,7 +504,7 @@ fun DeenScreen(
                                                 modifier = Modifier
                                                     .size(30.dp)
                                                     .clip(CircleShape)
-                                                    .background(if (isAlarmOn) Color(0xFFF5A028) else c.borderSubtle),
+                                                    .background(if (isAlarmOn) c.accentGold else c.borderSubtle),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
@@ -530,10 +529,10 @@ fun DeenScreen(
                                                 modifier = Modifier
                                                     .size(26.dp)
                                                     .clip(CircleShape)
-                                                    .background(if (isDone) Color(0xFF1CC87B) else Color.Transparent)
+                                                    .background(if (isDone) c.success else Color.Transparent)
                                                     .border(
                                                         width = 1.6.dp,
-                                                        color = if (isDone) Color(0xFF1CC87B) else c.borderSubtle,
+                                                        color = if (isDone) c.success else c.borderSubtle,
                                                         shape = CircleShape
                                                     ),
                                                 contentAlignment = Alignment.Center
@@ -650,7 +649,7 @@ private fun DuaCard(
     onPlayAudio: () -> Unit
 ) {
     val c = CompanionTheme.colors
-    CompanionCard(cornerRadius = 24.dp) {
+    CompanionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -664,13 +663,13 @@ private fun DuaCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color(0x28F5A028)),
+                        .background(c.accentGoldMuted),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Mosque,
                         contentDescription = null,
-                        tint = Color(0xFFE69118),
+                        tint = c.accentGold,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -834,7 +833,7 @@ private fun NamazLearningSection(isBangla: Boolean) {
         }
 
         lessons.forEach { lesson ->
-            CompanionCard(cornerRadius = 22.dp) {
+            CompanionCard {
                 Text(
                     text = if (isBangla) lesson.titleBn else lesson.titleEn,
                     style = MaterialTheme.typography.titleLarge,
@@ -946,7 +945,6 @@ private fun TasbihSection(
 
         CompanionCard(
             modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 26.dp
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -1080,7 +1078,7 @@ private fun TasbihSection(
             }
         }
 
-        CompanionCard(cornerRadius = 22.dp) {
+        CompanionCard {
             Text(
                 text = s.tasbihHistory,
                 style = MaterialTheme.typography.titleMedium,
@@ -1142,7 +1140,7 @@ private fun RamadanSection(
     val ramadanDuas = remember { IslamicContent.verifiedDuas.filter { it.category == "Ramadan" } }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        CompanionCard(cornerRadius = 24.dp, borderColor = c.accentGold.copy(alpha = 0.45f)) {
+        CompanionCard(borderColor = c.accentGold.copy(alpha = 0.45f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1208,7 +1206,7 @@ private fun RamadanSection(
             }
         }
 
-        CompanionCard(cornerRadius = 22.dp) {
+        CompanionCard {
             Text(s.fastingToday, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = c.textPrimary)
             Spacer(Modifier.height(10.dp))
             Row(
@@ -1234,7 +1232,7 @@ private fun RamadanSection(
             DuaCard(dua = dua, isBangla = isBangla, headerLabel = s.ramadanDuas, onPlayAudio = { onPlayAudio(dua) })
         }
 
-        CompanionCard(cornerRadius = 22.dp) {
+        CompanionCard {
             Text(s.ramadanCalendar, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = c.textPrimary)
             Spacer(Modifier.height(8.dp))
             Row(

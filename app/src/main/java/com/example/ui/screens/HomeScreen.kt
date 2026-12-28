@@ -185,11 +185,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF7CA7FF), Color(0xFF3B74FF))
-                                    )
-                                )
+                                .background(c.heroBrush)
                                 .border(2.dp, Color.White.copy(alpha = 0.90f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -225,13 +221,11 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(RoundedCornerShape(c.cardRadius))
                     .border(
-                        width = 1.2.dp,
-                        brush = Brush.linearGradient(
-                            listOf(Color(0xCCFFFFFF), Color(0x55A7C6FF), Color(0x33FFFFFF))
-                        ),
-                        shape = RoundedCornerShape(26.dp)
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(c.cardRadius)
                     )
                     .clickable(onClick = onNavigateDeen)
                     .testTag("home_next_prayer_card")
@@ -252,7 +246,7 @@ fun HomeScreen(
                             text = s.nextPrayer,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xF0FFFFFF)
+                            color = c.heroSub
                         )
                         Icon(
                             imageVector = if (anyPrayerAlarmOn) Icons.Filled.Notifications else Icons.Filled.NotificationsOff,
@@ -287,7 +281,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Filled.Timer,
                             contentDescription = null,
-                            tint = Color(0xE6FFFFFF),
+                            tint = c.heroSub,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(Modifier.width(5.dp))
@@ -297,7 +291,7 @@ fun HomeScreen(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
-                            color = Color(0xF0FFFFFF)
+                            color = c.heroText
                         )
                     }
 
@@ -306,8 +300,8 @@ fun HomeScreen(
                     // Full-width Frosted White Bottom Pill ("● Prayer Alarm ON  >")
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xD9FFFFFF),
-                        border = BorderStroke(1.dp, Color.White),
+                        color = Color.White.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -322,20 +316,20 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(if (anyPrayerAlarmOn) Color(0xFF1CC87B) else Color(0xFF94A3B8))
+                                        .background(if (anyPrayerAlarmOn) c.heroAccent else c.heroSub.copy(alpha = 0.5f))
                                 )
                                 Spacer(Modifier.width(9.dp))
                                 Text(
                                     text = if (anyPrayerAlarmOn) s.prayerAlarmOn else s.prayerAlarmOff,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF111B33)
+                                    color = c.heroText
                                 )
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = Color(0xFF475569),
+                                tint = c.heroSub,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -349,7 +343,6 @@ fun HomeScreen(
             item {
                 CompanionCard(
                     onClick = onNavigateDeen,
-                    cornerRadius = 22.dp,
                     borderColor = c.accentGold.copy(alpha = 0.55f)
                 ) {
                     Row(
@@ -422,7 +415,6 @@ fun HomeScreen(
                 // Monthly Spending Glass Tile + Mini Blue Wave Sparkline
                 CompanionCard(
                     modifier = Modifier.weight(1f).testTag("home_money_card"),
-                    cornerRadius = 22.dp,
                     contentPadding = PaddingValues(14.dp),
                     onClick = onNavigateMoney
                 ) {
@@ -430,15 +422,13 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.linearGradient(listOf(Color(0xFF5690FF), Color(0xFF3366EE)))
-                            ),
+                            .background(c.primarySoft),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AccountBalanceWallet,
                             contentDescription = s.monthlySpending,
-                            tint = Color.White,
+                            tint = c.primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -484,7 +474,6 @@ fun HomeScreen(
                 // Today's Tasks Glass Tile + Mini Teal Bar Sparkline
                 CompanionCard(
                     modifier = Modifier.weight(1f).testTag("home_tasks_card"),
-                    cornerRadius = 22.dp,
                     contentPadding = PaddingValues(14.dp),
                     onClick = onNavigateTasks
                 ) {
@@ -492,15 +481,13 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(listOf(Color(0xFF34D399), Color(0xFF17A868)))
-                            ),
+                            .background(c.accentGoldMuted),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = s.todaysTasks,
-                            tint = Color.White,
+                            tint = c.accentGold,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -579,7 +566,7 @@ fun HomeScreen(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     displayTasks.forEachIndexed { idx, task ->
-                        val badgeTint = if (idx % 2 == 0) Color(0xFF7B68EE) else Color(0xFF17A868)
+                        val badgeTint = if (idx % 2 == 0) c.primary else c.accentGold
                         CompanionCard(
                             cornerRadius = 20.dp,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
@@ -654,14 +641,14 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(38.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF17A868).copy(alpha = 0.15f))
-                                        .border(1.dp, Color(0xFF17A868).copy(alpha = 0.25f), CircleShape),
+                                        .background(c.success.copy(alpha = 0.15f))
+                                        .border(1.dp, c.success.copy(alpha = 0.25f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.NotificationsActive,
                                         contentDescription = null,
-                                        tint = Color(0xFF17A868),
+                                        tint = c.success,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }

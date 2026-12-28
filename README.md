@@ -50,6 +50,32 @@ Companion is an Android lifestyle management app built with Kotlin and Jetpack C
 
 ---
 
+## Styles
+
+Companion has three styles, each with a light and a dark mode. Pick one in **Settings > Appearance > Style**:
+
+- **Emerald Noor:** calm emerald and gold with a soft Islamic star pattern (default)
+- **Midnight Aurora:** glowing violet to cyan
+- **Mati Clay:** warm terracotta and teal with big soft shapes
+
+The style is saved on the device. Light, Dark or System mode still comes from the Appearance setting.
+
+## AI setup (your own key)
+
+In **Settings > AI setup**, turn on "Use your own AI key" and choose Groq, OpenAI, OpenRouter or Custom.
+Enter the API address (base URL), your API key and the model names, tap **Test connection**, then **Save**.
+Any OpenAI-compatible `/chat/completions` service works. The key is stored only on the phone, encrypted with
+the Android Keystore. With the switch off, the app uses the built-in Groq connection.
+
+To stop shipping a Groq key inside the APK, delete the `GROQ_API_KEY` repository secret (the build now
+continues without it) and rotate the old key on Groq's site. Users then add their own key in AI setup.
+
+## Adhan sound
+
+Prayer alarms play the phone's alarm tone by default. To play a real Adhan, add an audio file named
+`adhan.mp3` (or `adhan.ogg`) to `app/src/main/res/raw/` and rebuild. Prayer alarms whose sound is set to
+"adhan" then use it automatically.
+
 ## Tech Stack
 
 - **Language & UI:** Kotlin, Jetpack Compose (Material 3), Coroutines & Flow

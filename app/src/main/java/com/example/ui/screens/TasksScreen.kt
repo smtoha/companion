@@ -146,7 +146,7 @@ fun TasksScreen(
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(
-                                Brush.linearGradient(listOf(Color(0xFF34D399), Color(0xFF17A868)))
+                                c.heroBrush
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -190,10 +190,7 @@ fun TasksScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(
-                        Brush.linearGradient(
-                            if (c.isDark) listOf(Color(0x24FFFFFF), Color(0x10FFFFFF))
-                            else listOf(Color(0xD9FFFFFF), Color(0x99EEF4FF))
-                        )
+                        c.cardBg
                     )
                     .border(1.dp, c.glassBorderTop, RoundedCornerShape(18.dp))
                     .padding(4.dp)
@@ -213,7 +210,7 @@ fun TasksScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    if (active) Brush.horizontalGradient(listOf(Color(0xFF4780FF), Color(0xFF2E62EB)))
+                                    if (active) Brush.horizontalGradient(listOf(c.primary, c.primary))
                                     else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
                                 )
                                 .clickable { modeTab = idx }
@@ -225,7 +222,7 @@ fun TasksScreen(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = if (active) Color.White else c.textSecondary,
+                                tint = if (active) c.onPrimary else c.textSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(5.dp))
@@ -233,7 +230,7 @@ fun TasksScreen(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) Color.White else c.textSecondary,
+                                color = if (active) c.onPrimary else c.textSecondary,
                                 maxLines = 1
                             )
                         }
@@ -284,16 +281,14 @@ fun TasksScreen(
                                     .clip(RoundedCornerShape(50))
                                     .background(
                                         if (active) {
-                                            Brush.horizontalGradient(listOf(Color(0xFF4780FF), Color(0xFF2F64EC)))
-                                        } else if (c.isDark) {
-                                            Brush.horizontalGradient(listOf(Color(0x22FFFFFF), Color(0x16FFFFFF)))
+                                            Brush.horizontalGradient(listOf(c.primary, c.primary))
                                         } else {
-                                            Brush.horizontalGradient(listOf(Color(0xD9FFFFFF), Color(0xB8F3F7FF)))
+                                            Brush.horizontalGradient(listOf(c.cardBg, c.cardBg))
                                         }
                                     )
                                     .border(
                                         1.dp,
-                                        if (active) Color(0x66FFFFFF) else c.glassBorderTop,
+                                        if (active) c.primary else c.glassBorderTop,
                                         RoundedCornerShape(50)
                                     )
                                     .clickable { taskFilter = idx }
@@ -303,7 +298,7 @@ fun TasksScreen(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) Color.White else c.textPrimary
+                                    color = if (active) c.onPrimary else c.textPrimary
                                 )
                             }
                         }
@@ -312,7 +307,7 @@ fun TasksScreen(
 
                 if (filteredTasks.isEmpty()) {
                     item {
-                        CompanionCard(cornerRadius = 22.dp) {
+                        CompanionCard {
                             Text(
                                 text = "No tasks in this view. Tap + to create one or speak to Companion AI below.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -357,7 +352,7 @@ fun TasksScreen(
                 }
                 if (dayTasks.isEmpty()) {
                     item {
-                        CompanionCard(cornerRadius = 22.dp) {
+                        CompanionCard {
                             Text(
                                 text = "No scheduled tasks for $selectedDateKey.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -382,7 +377,7 @@ fun TasksScreen(
             2 -> {
                 if (alarms.isEmpty()) {
                     item {
-                        CompanionCard(cornerRadius = 22.dp, onClick = { editingAlarm = null; showAlarmDialog = true }) {
+                        CompanionCard(onClick = { editingAlarm = null; showAlarmDialog = true }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Alarm, contentDescription = null, tint = c.accentGold)
                                 Spacer(Modifier.width(12.dp))
@@ -397,7 +392,6 @@ fun TasksScreen(
                 } else {
                     items(alarms, key = { it.id }) { alarm ->
                         CompanionCard(
-                            cornerRadius = 22.dp,
                             onClick = { editingAlarm = alarm; showAlarmDialog = true }
                         ) {
                             Row(
@@ -448,18 +442,13 @@ fun TasksScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(c.cardRadius))
                     .background(
-                        Brush.horizontalGradient(
-                            if (c.isDark) listOf(Color(0x555E61E8), Color(0x448E8BFF))
-                            else listOf(Color(0xCCDDDDFD), Color(0xCCECEEFF))
-                        )
+                        Brush.horizontalGradient(listOf(c.primarySoft, c.cardBg))
                     )
                     .border(
                         width = 1.2.dp,
-                        brush = Brush.linearGradient(
-                            listOf(AiVioletGlassEnd.copy(alpha = 0.7f), AiVioletGlassStart.copy(alpha = 0.35f))
-                        ),
+                        brush = Brush.linearGradient(listOf(c.primary.copy(alpha = 0.35f), c.borderSubtle)),
                         shape = RoundedCornerShape(24.dp)
                     )
                     .clickable(onClick = onOpenVoiceAssistant)
@@ -472,7 +461,7 @@ fun TasksScreen(
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (c.isDark) Color(0xFFD6D4FF) else Color(0xFF4C4AD8),
+                                tint = c.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
@@ -480,14 +469,14 @@ fun TasksScreen(
                                 text = "Create a reminder",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (c.isDark) Color.White else Color(0xFF172042)
+                                color = c.textPrimary
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = s.createReminderHint,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (c.isDark) Color(0xFFE0E5FF) else Color(0xFF475579)
+                            color = c.textSecondary
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -496,9 +485,9 @@ fun TasksScreen(
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(
-                                Brush.linearGradient(listOf(Color(0xFF4B6BFF), Color(0xFF3452E3)))
+                                c.fabBrush
                             )
-                            .border(1.5.dp, Color(0x88FFFFFF), CircleShape),
+                            .border(1.5.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -725,7 +714,7 @@ private fun CalendarScheduleCard(
         }
     }
 
-    CompanionCard(cornerRadius = 22.dp) {
+    CompanionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)

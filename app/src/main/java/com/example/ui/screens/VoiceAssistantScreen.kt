@@ -112,14 +112,18 @@ import com.example.ui.components.MiniAiOrbBadge
 import com.example.ui.i18n.strings
 import com.example.ui.theme.AiOrbBlue
 import com.example.ui.theme.AiOrbViolet
+import com.example.ui.theme.CompanionTheme
 import com.example.viewmodel.AiChatMessage
 import com.example.viewmodel.VoiceUiState
 
-private val AiInkDark = Color(0xFF1A2242)
-private val AiInkMuted = Color(0xFF5D678B)
-private val AiLavenderBubble = Color(0xD9E4DCFF)
-private val AiWhiteGlass = Color(0xEBFFFFFF)
-private val AiBorderWhite = Color(0xFFFFFFFF)
+// Colours follow the active app style (Emerald Noor, Midnight Aurora or Mati Clay).
+private val AiInkDark: Color @Composable get() = CompanionTheme.colors.textPrimary
+private val AiInkMuted: Color @Composable get() = CompanionTheme.colors.textSecondary
+private val AiLavenderBubble: Color @Composable get() = CompanionTheme.colors.primarySoft
+private val AiWhiteGlass: Color @Composable get() = CompanionTheme.colors.cardBg
+private val AiBorderWhite: Color @Composable get() = CompanionTheme.colors.borderSubtle
+private val AiBrandBrush: Brush @Composable get() = CompanionTheme.colors.fabBrush
+private val AiBrand: Color @Composable get() = CompanionTheme.colors.primary
 
 @Composable
 fun VoiceAssistantScreen(
@@ -397,7 +401,7 @@ fun VoiceAssistantScreen(
                                     .size(72.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        Brush.linearGradient(listOf(AiOrbViolet, AiOrbBlue))
+                                        AiBrandBrush
                                     )
                                     .border(2.5.dp, Color(0xCCFFFFFF), CircleShape)
                                     .clickable { onMicButtonTapped() }
@@ -866,7 +870,7 @@ private fun LanguagePillToggle(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(
-                        if (active) Brush.horizontalGradient(listOf(AiOrbViolet, AiOrbBlue))
+                        if (active) AiBrandBrush
                         else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
                     )
                     .clickable { onSelect(code) }
@@ -956,13 +960,13 @@ private fun BottomLavenderInputBar(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFEEECFF)),
+                        .background(AiLavenderBubble),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.DocumentScanner,
                         contentDescription = "Scan receipt photo",
-                        tint = AiOrbViolet,
+                        tint = AiBrand,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -990,7 +994,7 @@ private fun BottomLavenderInputBar(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     ),
-                    cursorBrush = SolidColor(AiOrbViolet),
+                    cursorBrush = SolidColor(AiBrand),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { onSubmit() }),
                     modifier = Modifier
@@ -1007,7 +1011,7 @@ private fun BottomLavenderInputBar(
                 .size(52.dp)
                 .clip(CircleShape)
                 .background(
-                    Brush.linearGradient(listOf(AiOrbViolet, AiOrbBlue))
+                    AiBrandBrush
                 )
                 .border(1.5.dp, Color(0xCCFFFFFF), CircleShape)
                 .clickable { if (hasText) onSubmit() else onMicClick() }

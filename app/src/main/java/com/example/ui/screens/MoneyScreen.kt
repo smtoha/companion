@@ -229,7 +229,7 @@ fun MoneyScreen(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
-                        tint = Color(0xFF7B68EE),
+                        tint = c.accentGold,
                         modifier = Modifier.testTag("scan_receipt_button")
                     )
                     GlassIconCircleButton(
@@ -246,13 +246,9 @@ fun MoneyScreen(
                             editingTx = null
                             showTxDialog = true
                         },
-                        tint = if (c.isDark) Color.White else Color(0xFF285CE0),
-                        containerBrush = if (c.isDark) {
-                            Brush.linearGradient(listOf(Color(0xFF4C80FF), Color(0xFF2F5CE0)))
-                        } else {
-                            Brush.linearGradient(listOf(Color(0xFFD2E2FF), Color(0xFFB3CEFF)))
-                        },
-                        borderColor = Color.White.copy(alpha = 0.85f),
+                        tint = c.onPrimary,
+                        containerBrush = Brush.linearGradient(listOf(c.primary, c.primary)),
+                        borderColor = c.primary,
                         modifier = Modifier.testTag("add_transaction_button")
                     )
                 }
@@ -261,25 +257,21 @@ fun MoneyScreen(
 
         // 2. Frosted Icy-Blue Glass Current Balance Card with Royal-Blue 3D Wallet (Exact Companion v1.0!)
         item {
-            val heroBg = if (c.isDark) {
-                Brush.linearGradient(listOf(BalanceHeroStart, BalanceHeroEnd))
-            } else {
-                Brush.linearGradient(listOf(BalanceGlassStart, BalanceGlassEnd))
-            }
-            val heroText = if (c.isDark) Color.White else Color(0xFF111B33)
-            val heroSub = if (c.isDark) Color(0xFFD5E4FF) else Color(0xFF4A5B7C)
-            val heroGreen = if (c.isDark) Color(0xFF79F5B4) else Color(0xFF159A60)
-            val heroRed = if (c.isDark) Color(0xFFFF9AA2) else Color(0xFFD63B4C)
+            val heroBg = c.heroBrush
+            val heroText = c.heroText
+            val heroSub = c.heroSub
+            val heroGreen = Color(0xFFB8F5D6)
+            val heroRed = Color(0xFFFFC2C2)
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(RoundedCornerShape(c.cardRadius))
                     .background(heroBg)
                     .border(
-                        width = 1.2.dp,
-                        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0x6692B8FF))),
-                        shape = RoundedCornerShape(26.dp)
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(c.cardRadius)
                     )
                     .padding(20.dp)
             ) {
@@ -342,8 +334,8 @@ fun MoneyScreen(
                     LinearProgressIndicator(
                         progress = { budgetRatio.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                        color = if (budgetRatio >= 1f) heroRed else Color(0xFF3B74FF),
-                        trackColor = Color.White.copy(alpha = if (c.isDark) 0.25f else 0.65f)
+                        color = if (budgetRatio >= 1f) heroRed else c.heroAccent,
+                        trackColor = Color.White.copy(alpha = 0.25f)
                     )
                 }
             }
@@ -383,7 +375,7 @@ fun MoneyScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CompanionCard(modifier = Modifier.weight(1f), cornerRadius = 22.dp) {
+                CompanionCard(modifier = Modifier.weight(1f)) {
                     Text(s.income, style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
                     Spacer(Modifier.height(6.dp))
                     Row(
@@ -407,7 +399,7 @@ fun MoneyScreen(
                         )
                     }
                 }
-                CompanionCard(modifier = Modifier.weight(1f), cornerRadius = 22.dp) {
+                CompanionCard(modifier = Modifier.weight(1f)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -458,7 +450,7 @@ fun MoneyScreen(
 
         // 4. Smooth Area Spline Analytics Glass Card with Soft Blue Pill Switcher
         item {
-            CompanionCard(cornerRadius = 24.dp) {
+            CompanionCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -472,7 +464,7 @@ fun MoneyScreen(
                                 .clip(RoundedCornerShape(50))
                                 .background(
                                     if (active) {
-                                        if (c.isDark) Color(0xFF3B74FF) else Color(0xFFC5DAFF)
+                                        c.primary
                                     } else Color.Transparent
                                 )
                                 .clickable { chartTab = idx }
@@ -484,7 +476,7 @@ fun MoneyScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 color = if (active) {
-                                    if (c.isDark) Color.White else Color(0xFF2152D4)
+                                    c.onPrimary
                                 } else c.textSecondary
                             )
                         }
@@ -509,7 +501,7 @@ fun MoneyScreen(
             Spacer(Modifier.height(6.dp))
 
             // Quick Pastel-Glass Category Circles Strip + Add Button
-            CompanionCard(cornerRadius = 24.dp) {
+            CompanionCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -629,7 +621,7 @@ fun MoneyScreen(
             )
             Spacer(Modifier.height(6.dp))
             if (savingsGoals.isEmpty()) {
-                CompanionCard(cornerRadius = 22.dp, onClick = { showGoalDialog = true }) {
+                CompanionCard(onClick = { showGoalDialog = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SavingsLaptopArtwork(modifier = Modifier.size(48.dp))
                         Spacer(Modifier.width(12.dp))
@@ -652,7 +644,7 @@ fun MoneyScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     savingsGoals.forEach { goal ->
                         val pct = if (goal.targetAmount > 0) (goal.savedAmount / goal.targetAmount).toFloat().coerceIn(0f, 1f) else 0f
-                        CompanionCard(cornerRadius = 22.dp) {
+                        CompanionCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -738,7 +730,7 @@ fun MoneyScreen(
             )
             Spacer(Modifier.height(6.dp))
             if (recurringTransactions.isEmpty()) {
-                CompanionCard(cornerRadius = 22.dp, onClick = { showRecurringDialog = true }) {
+                CompanionCard(onClick = { showRecurringDialog = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -847,7 +839,7 @@ fun MoneyScreen(
 
         if (transactions.isEmpty()) {
             item {
-                CompanionCard(cornerRadius = 22.dp) {
+                CompanionCard {
                     Text(
                         text = "No transactions recorded yet. Tap + above or use Companion Voice AI to add income or expenses.",
                         style = MaterialTheme.typography.bodyMedium,
