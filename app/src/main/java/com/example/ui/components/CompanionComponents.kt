@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -90,8 +91,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Ethereal iOS Liquid Transparent Glass Ambient Backdrop matching the Companion v1.0 reference poster.
- * Soft periwinkle-sky, pearl-white, and pastel lavender aurora mesh behind frosted glass cards.
+ * Full-screen app background for the active style: a soft vertical wash with two gentle glows.
  */
 @Composable
 fun LiquidGlassBackdrop(
@@ -99,199 +99,76 @@ fun LiquidGlassBackdrop(
     darkOverride: Boolean? = null
 ) {
     val c = CompanionTheme.colors
-    val isDark = darkOverride ?: c.isDark
-    val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.graphicsLayer {
-            renderEffect = RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP)
-                .asComposeRenderEffect()
-        }
-    } else Modifier
-    Canvas(modifier = modifier.then(blurModifier)) {
+    val colors = if (darkOverride != null && darkOverride != c.isDark) {
+        com.example.ui.theme.companionColorsFor(c.style, darkOverride)
+    } else c
+    Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
-        if (isDark) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF060B18), Color(0xFF0C1730), Color(0xFF070D1C))
-                )
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x4D3B74FF), Color(0x142A4A9E), Color.Transparent),
-                    center = Offset(w * 0.88f, h * 0.12f),
-                    radius = w * 0.78f
-                ),
-                radius = w * 0.78f,
-                center = Offset(w * 0.88f, h * 0.12f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x289B7DFF), Color.Transparent),
-                    center = Offset(w * 0.12f, h * 0.40f),
-                    radius = w * 0.65f
-                ),
-                radius = w * 0.65f,
-                center = Offset(w * 0.12f, h * 0.40f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x33635BFF), Color.Transparent),
-                    center = Offset(w * 0.82f, h * 0.84f),
-                    radius = w * 0.70f
-                ),
-                radius = w * 0.70f,
-                center = Offset(w * 0.82f, h * 0.84f)
-            )
-        } else {
-            // Ethereal sky-pearl frosted glass base matching Companion v1.0 poster
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFEEF4FF), Color(0xFFE3ECFD), Color(0xFFECF1FF))
-                )
-            )
-            // Luminous sky-blue mist top-right
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x668BB4FF), Color(0x1E8BB4FF), Color.Transparent),
-                    center = Offset(w * 0.90f, h * 0.08f),
-                    radius = w * 0.82f
-                ),
-                radius = w * 0.82f,
-                center = Offset(w * 0.90f, h * 0.08f)
-            )
-            // Soft pastel lavender cloud mid-left
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x4DC8B6FF), Color(0x12C8B6FF), Color.Transparent),
-                    center = Offset(w * 0.08f, h * 0.36f),
-                    radius = w * 0.72f
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.08f, h * 0.36f)
-            )
-            // Soft aqua-periwinkle glow bottom-center
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x5592C4FF), Color(0x1492C4FF), Color.Transparent),
-                    center = Offset(w * 0.76f, h * 0.86f),
-                    radius = w * 0.78f
-                ),
-                radius = w * 0.78f,
-                center = Offset(w * 0.76f, h * 0.86f)
-            )
-        }
-    }
-}
-
-/**
- * Dreamy pastel pink, pearl-white, and soft violet aurora backdrop matching the Interactive AI reference!
- */
-@Composable
-fun LavenderAiGlassBackdrop(modifier: Modifier = Modifier) {
-    val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.graphicsLayer {
-            renderEffect = RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP)
-                .asComposeRenderEffect()
-        }
-    } else Modifier
-    Canvas(modifier = modifier.then(blurModifier)) {
-        val w = size.width
-        val h = size.height
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFFF6F2FF), Color(0xFFEFEAFF), Color(0xFFE6E4FF))
-            )
-        )
-        // Soft pastel pink-lilac bloom top-left
+        drawRect(brush = Brush.verticalGradient(listOf(colors.bgPrimary, colors.bgSecondary)))
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x66F3C6FF), Color(0x18F3C6FF), Color.Transparent),
-                center = Offset(w * 0.10f, h * 0.16f),
-                radius = w * 0.80f
-            ),
-            radius = w * 0.80f,
-            center = Offset(w * 0.10f, h * 0.16f)
-        )
-        // Soft periwinkle-violet aura center-right
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0x599BA8FF), Color(0x149BA8FF), Color.Transparent),
-                center = Offset(w * 0.90f, h * 0.42f),
-                radius = w * 0.78f
-            ),
-            radius = w * 0.78f,
-            center = Offset(w * 0.90f, h * 0.42f)
-        )
-        // Dreamy lavender glow bottom
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0x66C7B2FF), Color.Transparent),
-                center = Offset(w * 0.45f, h * 0.92f),
+                colors = listOf(colors.glowA, Color.Transparent),
+                center = Offset(w * 0.92f, h * 0.06f),
                 radius = w * 0.85f
             ),
             radius = w * 0.85f,
-            center = Offset(w * 0.45f, h * 0.92f)
+            center = Offset(w * 0.92f, h * 0.06f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(colors.glowB, Color.Transparent),
+                center = Offset(w * 0.05f, h * 0.55f),
+                radius = w * 0.80f
+            ),
+            radius = w * 0.80f,
+            center = Offset(w * 0.05f, h * 0.55f)
         )
     }
 }
 
 /**
- * Signature iOS Liquid Transparent Glass Card with luminous white top specular edge.
+ * Background for the AI assistant: the style background with a stronger glow at the top.
+ */
+@Composable
+fun LavenderAiGlassBackdrop(modifier: Modifier = Modifier) {
+    val c = CompanionTheme.colors
+    Box(modifier = modifier) {
+        LiquidGlassBackdrop(modifier = Modifier.fillMaxSize())
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(c.fabColors.first().copy(alpha = if (c.isDark) 0.22f else 0.14f), Color.Transparent),
+                    center = Offset(w * 0.5f, 0f),
+                    radius = w * 0.9f
+                ),
+                radius = w * 0.9f,
+                center = Offset(w * 0.5f, 0f)
+            )
+        }
+    }
+}
+
+/**
+ * Standard card for the active style: solid surface, thin border, soft shadow in light mode.
+ * Pass [cornerRadius] to override the style's default corner size.
  */
 @Composable
 fun CompanionCard(
     modifier: Modifier = Modifier,
     containerColor: Color = Color.Unspecified,
     borderColor: Color = Color.Unspecified,
-    cornerRadius: Dp = 22.dp,
+    cornerRadius: Dp = Dp.Unspecified,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = CompanionTheme.colors
-    val shape = RoundedCornerShape(cornerRadius)
-
-    val fillBrush = if (containerColor != Color.Unspecified) {
-        Brush.linearGradient(
-            colors = listOf(
-                containerColor.copy(alpha = (containerColor.alpha * 1.05f).coerceAtMost(0.95f)),
-                containerColor.copy(alpha = (containerColor.alpha * 0.78f).coerceAtLeast(0.18f))
-            )
-        )
-    } else if (c.isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color(0x2EFFFFFF),
-                Color(0x16253A60),
-                Color(0x120E192E)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color(0xD9FFFFFF),
-                Color(0xB3F7FAFF),
-                Color(0x99EEF4FF)
-            )
-        )
-    }
-
-    val borderBrush = if (borderColor != Color.Unspecified) {
-        Brush.linearGradient(
-            colors = listOf(
-                borderColor.copy(alpha = 0.78f),
-                borderColor.copy(alpha = 0.25f)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                c.glassBorderTop,
-                c.glassBorderBottom
-            )
-        )
-    }
+    val radius = if (cornerRadius == Dp.Unspecified) c.cardRadius else cornerRadius
+    val shape = RoundedCornerShape(radius)
+    val fill = if (containerColor != Color.Unspecified) containerColor else c.cardBg
+    val stroke = if (borderColor != Color.Unspecified) borderColor.copy(alpha = 0.6f) else c.borderSubtle
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -310,24 +187,16 @@ fun CompanionCard(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .shadow(
+                elevation = if (c.isDark) 0.dp else 3.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color(0x14000000),
+                spotColor = Color(0x1F3A2A10)
+            )
             .clip(shape)
-            .background(fillBrush)
-            .border(width = 1.dp, brush = borderBrush, shape = shape)
-            .drawBehind {
-                val inset = cornerRadius.toPx() * 0.50f
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = if (c.isDark) 0.28f else 0.95f),
-                            Color.Transparent
-                        )
-                    ),
-                    start = Offset(inset, 1.dp.toPx()),
-                    end = Offset(size.width - inset, 1.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
+            .background(fill)
+            .border(width = 1.dp, color = stroke, shape = shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -386,8 +255,7 @@ fun GlassIconCircleButton(
 ) {
     val c = CompanionTheme.colors
     val fill = containerBrush ?: Brush.linearGradient(
-        if (c.isDark) listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))
-        else listOf(Color(0xE6FFFFFF), Color(0xB8EAF2FF))
+        listOf(c.cardBg, c.cardBg)
     )
     Box(
         modifier = modifier
@@ -449,123 +317,141 @@ fun SectionHeader(
 }
 
 /**
- * Luminous Sky-Blue Dusk Mosque Horizon matching Home & Deen hero banners in Companion v1.0 poster.
+ * Hero artwork behind the big next-prayer card (and other hero cards). It draws the active style:
+ * Emerald Noor = emerald gradient, gold star pattern and crescent; Midnight Aurora = violet-cyan glow;
+ * Mati Clay = sunset with a warm sun and hills. A soft mosque silhouette sits on the right.
  */
 @Composable
 fun TwilightMosqueBackdrop(
     modifier: Modifier = Modifier
 ) {
+    val c = CompanionTheme.colors
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
         drawRect(
             brush = Brush.linearGradient(
-                colorStops = arrayOf(
-                    0.0f to SkyMosqueLeft,
-                    0.50f to SkyMosqueMid,
-                    0.82f to Color(0xFFD6C6D8),
-                    1.0f to SkyMosqueHorizon
-                ),
+                colors = c.heroColors,
                 start = Offset(0f, 0f),
-                end = Offset(w, h * 0.78f)
+                end = Offset(w, h)
             )
         )
 
-        // Warm golden sunset halo behind mosque dome
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xCCFFE4B8), Color(0x55F2B888), Color.Transparent),
-                center = Offset(w * 0.80f, h * 0.56f),
-                radius = w * 0.46f
-            ),
-            radius = w * 0.46f,
-            center = Offset(w * 0.80f, h * 0.56f)
-        )
-
-        // Soft glowing clouds & stars
-        val stars = listOf(
-            Offset(w * 0.52f, h * 0.16f) to 1.8f,
-            Offset(w * 0.65f, h * 0.12f) to 2.2f,
-            Offset(w * 0.76f, h * 0.20f) to 1.6f
-        )
-        stars.forEach { (pt, r) ->
-            drawCircle(color = Color(0xCCFFFFFF), radius = r, center = pt)
-        }
-
-        // Illuminated golden-rimmed mosque silhouette on the right
-        val mosqueFill = Color(0xCC3C4D7A)
-        val goldHighlight = Color(0xDDFFE4B5)
-        val mLeft = w * 0.48f
-        val mRight = w * 0.99f
-        val domeX = w * 0.79f
-        val baseY = h * 0.74f
-        val domeR = (mRight - mLeft) * 0.21f
-
-        val silhouette = Path().apply {
-            moveTo(mLeft, h)
-            lineTo(mLeft, baseY + 10f)
-            // Left minaret
-            lineTo(mLeft + 18f, baseY + 10f)
-            lineTo(mLeft + 18f, h * 0.40f)
-            lineTo(mLeft + 23f, h * 0.30f)
-            lineTo(mLeft + 28f, h * 0.40f)
-            lineTo(mLeft + 28f, baseY + 8f)
-            // Secondary left dome
-            lineTo(domeX - domeR * 1.50f, baseY + 6f)
-            cubicTo(
-                domeX - domeR * 1.50f, baseY - domeR * 0.55f,
-                domeX - domeR * 0.92f, baseY - domeR * 0.55f,
-                domeX - domeR * 0.92f, baseY + 6f
-            )
-            // Central onion dome
-            lineTo(domeX - domeR, baseY)
-            cubicTo(
-                domeX - domeR, baseY - domeR * 1.15f,
-                domeX - domeR * 0.22f, baseY - domeR * 1.38f,
-                domeX, baseY - domeR * 1.68f
-            )
-            cubicTo(
-                domeX + domeR * 0.22f, baseY - domeR * 1.38f,
-                domeX + domeR, baseY - domeR * 1.15f,
-                domeX + domeR, baseY
-            )
-            // Right tall minaret
-            lineTo(mRight - 20f, baseY)
-            lineTo(mRight - 20f, h * 0.34f)
-            lineTo(mRight - 14f, h * 0.23f)
-            lineTo(mRight - 8f, h * 0.34f)
-            lineTo(mRight - 8f, baseY)
-            lineTo(mRight, baseY)
-            lineTo(mRight, h)
-            close()
-        }
-        drawPath(path = silhouette, color = mosqueFill)
-        drawPath(path = silhouette, color = goldHighlight, style = Stroke(width = 1.4.dp.toPx()))
-
-        // Glowing warm mosque windows
-        val winColor = Color(0xEEFFE4A0)
-        for (i in -2..2) {
-            val wx = domeX + i * 11.dp.toPx()
-            if (wx > mLeft + 22.dp.toPx() && wx < mRight - 10.dp.toPx()) {
-                drawRoundRect(
-                    color = winColor,
-                    topLeft = Offset(wx, baseY + 5.dp.toPx()),
-                    size = Size(4.dp.toPx(), 8.dp.toPx()),
-                    cornerRadius = CornerRadius(4f, 4f)
+        when (c.heroDecor) {
+            com.example.ui.theme.HeroDecor.STAR_PATTERN -> {
+                val cell = 26.dp.toPx()
+                val r = 7.dp.toPx()
+                val starColor = c.heroAccent.copy(alpha = 0.16f)
+                var y = cell * 0.6f
+                while (y < h + cell) {
+                    var x = cell * 0.6f
+                    while (x < w + cell) {
+                        drawOctagram(Offset(x, y), r, starColor, 1.dp.toPx())
+                        x += cell * 2f
+                    }
+                    y += cell * 1.9f
+                }
+                // Crescent moon
+                val mc = Offset(w - 26.dp.toPx(), 22.dp.toPx())
+                drawCircle(color = c.heroAccent, radius = 9.dp.toPx(), center = mc)
+                drawCircle(color = c.heroColors.first(), radius = 8.dp.toPx(), center = mc + Offset(4.dp.toPx(), -3.dp.toPx()))
+                drawMosque(w, h, Color.White.copy(alpha = 0.13f))
+            }
+            com.example.ui.theme.HeroDecor.AURORA -> {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                        center = Offset(w * 0.92f, 0f),
+                        radius = w * 0.55f
+                    ),
+                    radius = w * 0.55f,
+                    center = Offset(w * 0.92f, 0f)
                 )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0x7322D3EE), Color.Transparent),
+                        center = Offset(w * 0.1f, h),
+                        radius = w * 0.6f
+                    ),
+                    radius = w * 0.6f,
+                    center = Offset(w * 0.1f, h)
+                )
+                drawMosque(w, h, Color.White.copy(alpha = 0.16f))
+            }
+            com.example.ui.theme.HeroDecor.SUNSET -> {
+                val sun = Offset(w * 0.78f, h * 0.80f)
+                drawCircle(color = c.heroAccent.copy(alpha = 0.45f), radius = h * 0.42f, center = sun)
+                drawCircle(color = c.heroAccent.copy(alpha = 0.70f), radius = h * 0.28f, center = sun)
+                val hill = Path().apply {
+                    moveTo(0f, h * 0.82f)
+                    quadraticTo(w * 0.25f, h * 0.70f, w * 0.5f, h * 0.80f)
+                    quadraticTo(w * 0.75f, h * 0.90f, w, h * 0.76f)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(hill, color = Color(0x597E3320))
+                drawMosque(w, h, Color(0x595A2416))
             }
         }
 
-        // Subtle left contrast vignette for crisp white typography
+        // Soft left vignette so white text stays easy to read
         drawRect(
             brush = Brush.horizontalGradient(
-                colors = listOf(Color(0x523454A8), Color.Transparent),
+                colors = listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent),
                 startX = 0f,
-                endX = w * 0.65f
+                endX = w * 0.6f
             )
         )
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOctagram(
+    center: Offset,
+    r: Float,
+    color: Color,
+    strokeWidth: Float
+) {
+    val square = Path().apply {
+        moveTo(center.x - r, center.y - r)
+        lineTo(center.x + r, center.y - r)
+        lineTo(center.x + r, center.y + r)
+        lineTo(center.x - r, center.y + r)
+        close()
+    }
+    val k = r * 1.414f
+    val diamond = Path().apply {
+        moveTo(center.x, center.y - k)
+        lineTo(center.x + k, center.y)
+        lineTo(center.x, center.y + k)
+        lineTo(center.x - k, center.y)
+        close()
+    }
+    drawPath(square, color = color, style = Stroke(width = strokeWidth))
+    drawPath(diamond, color = color, style = Stroke(width = strokeWidth))
+}
+
+/** Mosque silhouette anchored to the bottom-right of a hero card (design units 150 x 90). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMosque(w: Float, h: Float, color: Color) {
+    val s = (w * 0.42f) / 150f
+    val ox = w - 150f * s - w * 0.02f
+    val oy = h - 90f * s
+    fun X(v: Float) = ox + v * s
+    fun Y(v: Float) = oy + v * s
+    val p = Path().apply {
+        moveTo(X(0f), Y(90f)); lineTo(X(0f), Y(60f)); lineTo(X(18f), Y(60f)); lineTo(X(18f), Y(30f))
+        lineTo(X(22f), Y(18f)); lineTo(X(26f), Y(30f)); lineTo(X(26f), Y(60f)); lineTo(X(40f), Y(60f))
+        lineTo(X(40f), Y(52f))
+        cubicTo(X(40f), Y(40f), X(52f), Y(34f), X(60f), Y(30f))
+        cubicTo(X(66f), Y(22f), X(75f), Y(4f), X(75f), Y(4f))
+        cubicTo(X(75f), Y(4f), X(84f), Y(22f), X(90f), Y(30f))
+        cubicTo(X(98f), Y(34f), X(110f), Y(40f), X(110f), Y(52f))
+        lineTo(X(110f), Y(60f)); lineTo(X(124f), Y(60f)); lineTo(X(124f), Y(30f)); lineTo(X(128f), Y(18f))
+        lineTo(X(132f), Y(30f)); lineTo(X(132f), Y(60f)); lineTo(X(150f), Y(60f)); lineTo(X(150f), Y(90f))
+        close()
+    }
+    drawPath(p, color = color)
+    drawCircle(color = color, radius = 3f * s, center = Offset(X(75f), Y(0f)))
 }
 
 @Composable
@@ -578,6 +464,7 @@ fun DeenMosqueArchBackdrop(modifier: Modifier = Modifier) {
  */
 @Composable
 fun MiniExpenseSparkline(modifier: Modifier = Modifier) {
+    val lineColor = CompanionTheme.colors.primary
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -594,11 +481,11 @@ fun MiniExpenseSparkline(modifier: Modifier = Modifier) {
         }
         drawPath(
             path = fillPath,
-            brush = Brush.verticalGradient(listOf(Color(0x553B74FF), Color.Transparent))
+            brush = Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.33f), Color.Transparent))
         )
         drawPath(
             path = linePath,
-            color = Color(0xFF3B74FF),
+            color = lineColor,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
         )
     }
@@ -609,6 +496,7 @@ fun MiniExpenseSparkline(modifier: Modifier = Modifier) {
  */
 @Composable
 fun MiniTaskSparklineBars(modifier: Modifier = Modifier) {
+    val barColor = CompanionTheme.colors.accentGold
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -618,7 +506,7 @@ fun MiniTaskSparklineBars(modifier: Modifier = Modifier) {
         heights.forEachIndexed { idx, frac ->
             val bh = h * frac
             drawRoundRect(
-                brush = Brush.verticalGradient(listOf(Color(0xFF32C9A4), Color(0x6632C9A4))),
+                brush = Brush.verticalGradient(listOf(barColor, barColor.copy(alpha = 0.4f))),
                 topLeft = Offset(idx * slot + (slot - barW) / 2f, h - bh),
                 size = Size(barW, bh),
                 cornerRadius = CornerRadius(barW / 2f, barW / 2f)
@@ -1012,6 +900,9 @@ fun InteractiveAiOrb(
     pulseScale: Float,
     modifier: Modifier = Modifier
 ) {
+    val orbPink = CompanionTheme.colors.fabColors.first()
+    val orbViolet = CompanionTheme.colors.heroColors.first()
+    val orbBlue = CompanionTheme.colors.heroColors.last()
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -1055,9 +946,9 @@ fun InteractiveAiOrb(
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to AiOrbPink,
-                    0.42f to AiOrbViolet,
-                    0.78f to AiOrbBlue,
+                    0.0f to orbPink,
+                    0.42f to orbViolet,
+                    0.78f to orbBlue,
                     1.0f to Color(0xFF4258E8)
                 ),
                 center = Offset(cx - baseR * 0.22f, cy - baseR * 0.28f),
@@ -1158,12 +1049,15 @@ fun InteractiveAiOrb(
  */
 @Composable
 fun MiniAiOrbBadge(modifier: Modifier = Modifier) {
+    val orbPink = CompanionTheme.colors.fabColors.first()
+    val orbViolet = CompanionTheme.colors.heroColors.first()
+    val orbBlue = CompanionTheme.colors.heroColors.last()
     Canvas(modifier = modifier) {
         val r = size.minDimension / 2f
         val c = Offset(size.width / 2f, size.height / 2f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(AiOrbPink, AiOrbViolet, AiOrbBlue),
+                colors = listOf(orbPink, orbViolet, orbBlue),
                 center = Offset(c.x - r * 0.2f, c.y - r * 0.25f),
                 radius = r * 1.3f
             ),
@@ -1194,6 +1088,9 @@ fun HorizontalVoiceWaveform(
     phase: Float,
     modifier: Modifier = Modifier
 ) {
+    val orbPink = CompanionTheme.colors.fabColors.first()
+    val orbViolet = CompanionTheme.colors.heroColors.first()
+    val orbBlue = CompanionTheme.colors.heroColors.last()
     Canvas(modifier = modifier) {
         val barCount = 9
         val w = size.width
@@ -1211,7 +1108,7 @@ fun HorizontalVoiceWaveform(
             val x = i * spacing + (spacing - barW) / 2f
             val y = (h - barH) / 2f
             drawRoundRect(
-                brush = Brush.verticalGradient(listOf(AiOrbViolet, AiOrbBlue)),
+                brush = Brush.verticalGradient(listOf(orbViolet, orbBlue)),
                 topLeft = Offset(x, y),
                 size = Size(barW, barH),
                 cornerRadius = CornerRadius(barW / 2f, barW / 2f)

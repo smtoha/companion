@@ -36,11 +36,13 @@ class CompanionAlarmReceiver : BroadcastReceiver() {
             ACTION_ALARM_SNOOZE -> {
                 nm.cancel(alarmId)
                 val snoozeTrigger = System.currentTimeMillis() + snoozeMins * 60_000L
+                // Use a separate request code: re-using alarmId would replace (and so cancel)
+                // the alarm's next regular time, which broke daily repeating alarms.
                 CompanionAlarmScheduler.scheduleExactSafe(
                     context = context,
-                    requestCode = alarmId,
+                    requestCode = if (title.endsWith("(Snoozed)")) alarmId else CompanionAlarmScheduler.snoozeRequestCode(alarmId),
                     triggerAtMillis = snoozeTrigger,
-                    title = "$title (Snoozed)",
+                    title = if (title.endsWith("(Snoozed)")) title else "$title (Snoozed)",
                     body = body,
                     channelId = channelId,
                     repeatRule = "none",
@@ -74,6 +76,8 @@ class CompanionAlarmReceiver : BroadcastReceiver() {
                 putExtra(EXTRA_ALARM_CHANNEL, channelId)
                 putExtra(EXTRA_ALARM_SNOOZE_MINS, snoozeMins)
                 putExtra(EXTRA_ALARM_VIBRATE, vibrate)
+                putExtra(EXTRA_ALARM_TIME_HHMM, timeHHmm)
+                putExtra(EXTRA_ALARM_SOUND, soundType)
             }
             val snoozePi = PendingIntent.getBroadcast(
                 context, alarmId + 17, snoozeIntent,
@@ -89,7 +93,10 @@ class CompanionAlarmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val notification = NotificationCompat.Builder(context, channelId)
+            val postChannel = if (channelId == CHANNEL_PRAYER_ALARMS) {
+                CompanionAlarmScheduler.prayerChannelFor(context, soundType)
+            } else channelId
+            val notification = NotificationCompat.Builder(context, postChannel)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -110,8 +117,14 @@ class CompanionAlarmReceiver : BroadcastReceiver() {
             }
         }
 
+        // Prayer, Sehri and Iftar times change a little every day, so recalculate them for
+        // tomorrow instead of repeating today's clock time (which slowly drifted out of date).
+        val isPrayerAlarm = channelId == CHANNEL_PRAYER_ALARMS && repeatRule != "none"
+        val prayerRescheduled = isPrayerAlarm &&
+            CompanionAlarmScheduler.restorePrayerAlarmsFromCache(context, System.currentTimeMillis() + 60_000L)
+
         // Schedule next occurrence if recurring
-        if (repeatRule != "none") {
+        if (repeatRule != "none" && !prayerRescheduled) {
             val nextTrigger = CompanionAlarmScheduler.parseDateTimeToNextTrigger(
                 dateKey = "",
                 timeHHmm = timeHHmm,

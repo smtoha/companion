@@ -83,7 +83,7 @@ sealed interface VoiceUiState {
 class CompanionViewModel(
     private val appContext: Context,
     private val repository: CompanionRepository,
-    private val voiceAiService: CompanionVoiceAiService = CompanionVoiceAiService()
+    private val voiceAiService: CompanionVoiceAiService = CompanionVoiceAiService(appContext)
 ) : ViewModel() {
 
     private val _nowMillis = MutableStateFlow(System.currentTimeMillis())

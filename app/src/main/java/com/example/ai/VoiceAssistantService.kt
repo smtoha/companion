@@ -1,5 +1,6 @@
 package com.example.ai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
@@ -81,7 +82,10 @@ data class VoiceAssistantContext(
     val recentHistory: List<Pair<Boolean, String>> = emptyList()
 )
 
-class CompanionVoiceAiService {
+class CompanionVoiceAiService(private val appContext: Context? = null) {
+
+    /** The AI connection to use right now: the user's own setup if saved, else the built-in Groq one. */
+    private fun currentConfig(): AiConfig = appContext?.let { AiConfigStore.load(it) } ?: AiConfig()
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -128,12 +132,15 @@ class CompanionVoiceAiService {
         }
     """.trimIndent()
 
-    private fun requireApiKey(): String {
-        val key = BuildConfig.GROQ_API_KEY.trim()
-        if (key.isBlank()) {
-            throw IllegalStateException("Groq API key is not configured.")
+    private fun requireApiKey(config: AiConfig): String {
+        val own = config.apiKey.trim()
+        if (own.isNotBlank()) return own
+        // Fall back to the key bundled at build time, but only for Groq's own endpoint.
+        val bundled = if (config.isGroqEndpoint) BuildConfig.GROQ_API_KEY.trim() else ""
+        if (bundled.isBlank()) {
+            throw IllegalStateException("No AI API key is set. Add your key in Settings > AI setup.")
         }
-        return key
+        return bundled
     }
 
     private fun isTransientFailure(e: Exception): Boolean {
@@ -147,9 +154,13 @@ class CompanionVoiceAiService {
     private suspend fun executeGroqChat(
         model: String,
         userContent: Any,
-        maxCompletionTokens: Int = 2048
+        maxCompletionTokens: Int = 2048,
+        config: AiConfig = currentConfig()
     ): String = withContext(Dispatchers.IO) {
-        val apiKey = requireApiKey()
+        val apiKey = requireApiKey(config)
+        if (model.isBlank()) {
+            throw IllegalStateException("No AI model is set. Add a model name in Settings > AI setup.")
+        }
 
         val messages = JSONArray()
             .put(
@@ -166,12 +177,17 @@ class CompanionVoiceAiService {
         val payload = JSONObject()
             .put("model", model)
             .put("temperature", 0.2)
-            .put("max_completion_tokens", maxCompletionTokens)
             .put("response_format", JSONObject().put("type", "json_object"))
             .put("messages", messages)
+        // Groq and OpenAI use max_completion_tokens; most other OpenAI-compatible servers use max_tokens.
+        if (config.isGroqEndpoint || config.baseUrl.contains("api.openai.com", ignoreCase = true)) {
+            payload.put("max_completion_tokens", maxCompletionTokens)
+        } else {
+            payload.put("max_tokens", maxCompletionTokens)
+        }
 
         val request = Request.Builder()
-            .url(GROQ_ENDPOINT)
+            .url(config.chatCompletionsUrl)
             .addHeader("Authorization", "Bearer $apiKey")
             .addHeader("Content-Type", "application/json")
             .addHeader("User-Agent", USER_AGENT)
@@ -185,7 +201,7 @@ class CompanionVoiceAiService {
                     JSONObject(bodyText).optJSONObject("error")?.optString("message").orEmpty()
                 } catch (_: Exception) {
                     ""
-                }.ifBlank { "Groq AI request failed (HTTP ${response.code})." }
+                }.ifBlank { "AI request failed (HTTP ${response.code})." }
                 throw GroqApiException(response.code, errorMsg)
             }
 
@@ -215,9 +231,12 @@ class CompanionVoiceAiService {
     }
 
     private suspend fun runTextWithFallback(userPrompt: String): String {
+        val config = currentConfig()
+        val primary = config.textModel.ifBlank { PRIMARY_TEXT_MODEL.takeIf { config.isGroqEndpoint }.orEmpty() }
+        val fallback = config.fallbackModel.ifBlank { primary }
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) {
-                executeGroqChat(model = PRIMARY_TEXT_MODEL, userContent = userPrompt)
+                executeGroqChat(model = primary, userContent = userPrompt, config = config)
             }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
@@ -229,7 +248,7 @@ class CompanionVoiceAiService {
             Log.w(TAG, "Primary Groq model hit transient error (${e.message}); falling back")
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) {
-            executeGroqChat(model = FALLBACK_TEXT_MODEL, userContent = userPrompt)
+            executeGroqChat(model = fallback, userContent = userPrompt, config = config)
         }
     }
 
@@ -316,8 +335,10 @@ class CompanionVoiceAiService {
                     )
             )
 
+        val config = currentConfig()
+        val visionModel = config.visionModel.ifBlank { VISION_MODEL.takeIf { config.isGroqEndpoint }.orEmpty() }
         val rawJson = withTimeout(FALLBACK_TIMEOUT_MS) {
-            executeGroqChat(model = VISION_MODEL, userContent = contentArray)
+            executeGroqChat(model = visionModel, userContent = contentArray, config = config)
         }
 
         if (rawJson.isBlank()) {
@@ -325,6 +346,26 @@ class CompanionVoiceAiService {
         }
 
         return parseAndValidate("Receipt scan", rawJson, ctx)
+    }
+
+    /**
+     * Sends one tiny request with [config] and returns a short success message, so the user can check
+     * their key, address and model before saving them.
+     */
+    suspend fun testConnection(config: AiConfig): Result<String> = try {
+        val reply = withTimeout(PRIMARY_TIMEOUT_MS) {
+            executeGroqChat(
+                model = config.textModel,
+                userContent = "Reply with this exact JSON and nothing else: {\"ok\": true}",
+                maxCompletionTokens = 200,
+                config = config
+            )
+        }
+        Result.success(if (reply.contains("ok")) "Connected. The model replied." else "Connected, but the reply looked unusual.")
+    } catch (e: CancellationException) {
+        if (e is TimeoutCancellationException) Result.failure(IOException("The server took too long to answer.")) else throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     private fun scaleBitmapSafely(src: Bitmap, minDim: Int, maxDim: Int): Bitmap {

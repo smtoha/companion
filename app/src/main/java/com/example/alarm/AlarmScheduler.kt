@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import com.example.data.AlarmItem
@@ -24,7 +25,11 @@ private const val PREFS_NAME = "companion_alarm_registry"
 private const val KEY_ALARMS_JSON = "scheduled_alarms_json"
 private const val KEY_PRAYER_SETTINGS_JSON = "prayer_settings_json"
 
+/** Logical id stored with prayer alarms. The real notification channel is picked by [CompanionAlarmScheduler.prayerChannelFor]. */
 const val CHANNEL_PRAYER_ALARMS = "companion_prayer_alarms"
+private const val CHANNEL_PRAYER_DEFAULT_SOUND = "companion_prayer_alarms_v2"
+private const val CHANNEL_PRAYER_ADHAN = "companion_prayer_adhan"
+private const val SNOOZE_REQUEST_OFFSET = 0x3C0FFEE
 const val CHANNEL_TASK_ALARMS = "companion_task_alarms"
 const val CHANNEL_BUDGET_ALERTS = "companion_budget_alerts"
 
@@ -44,9 +49,27 @@ const val EXTRA_ALARM_SOUND = "extra_alarm_sound"
 
 object CompanionAlarmScheduler {
 
+    /**
+     * Raw resource id of the Adhan audio, or 0 when none is bundled. To use a real Adhan, put an
+     * audio file named adhan.mp3 (or adhan.ogg) in app/src/main/res/raw/.
+     */
+    fun adhanResId(context: Context): Int =
+        context.resources.getIdentifier("adhan", "raw", context.packageName)
+
+    /** The notification channel a prayer alarm should post to, based on its sound choice. */
+    fun prayerChannelFor(context: Context, soundType: String): String =
+        if (soundType == "adhan" && adhanResId(context) != 0) CHANNEL_PRAYER_ADHAN else CHANNEL_PRAYER_DEFAULT_SOUND
+
+    /** Request code for a snoozed copy, so snoozing never replaces the alarm's next regular time. */
+    fun snoozeRequestCode(requestCode: Int): Int = requestCode xor SNOOZE_REQUEST_OFFSET
+
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // The first version's prayer channel could not change its sound; replace it.
+        if (nm.getNotificationChannel(CHANNEL_PRAYER_ALARMS) != null) {
+            nm.deleteNotificationChannel(CHANNEL_PRAYER_ALARMS)
+        }
 
         val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -56,7 +79,7 @@ object CompanionAlarmScheduler {
             .build()
 
         val prayerChannel = NotificationChannel(
-            CHANNEL_PRAYER_ALARMS,
+            CHANNEL_PRAYER_DEFAULT_SOUND,
             "Prayer & Ramadan Alarms",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
@@ -84,6 +107,19 @@ object CompanionAlarmScheduler {
         }
 
         nm.createNotificationChannel(prayerChannel)
+        val adhanId = adhanResId(context)
+        if (adhanId != 0) {
+            val adhanChannel = NotificationChannel(
+                CHANNEL_PRAYER_ADHAN,
+                "Adhan (prayer call)",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Plays the Adhan at prayer times."
+                enableVibration(true)
+                setSound(Uri.parse("android.resource://${context.packageName}/$adhanId"), audioAttrs)
+            }
+            nm.createNotificationChannel(adhanChannel)
+        }
         nm.createNotificationChannel(taskChannel)
         nm.createNotificationChannel(budgetChannel)
     }
@@ -97,11 +133,15 @@ object CompanionAlarmScheduler {
         }
     }
 
-    fun syncAllPrayerAlarms(context: Context, settings: UserSettings) {
+    fun syncAllPrayerAlarms(
+        context: Context,
+        settings: UserSettings,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
         ensureNotificationChannels(context)
         savePrayerSettingsCache(context, settings)
 
-        val now = System.currentTimeMillis()
+        val now = nowMillis
         val todayCal = Calendar.getInstance()
         val todaySchedule = PrayerTimeCalculator.calculateForDate(todayCal, settings)
         val tomorrowCal = (todayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
@@ -274,14 +314,18 @@ object CompanionAlarmScheduler {
             .apply()
     }
 
-    fun rescheduleAllFromLocalCache(context: Context) {
-        ensureNotificationChannels(context)
+    /**
+     * Recalculates every prayer, Sehri and Iftar alarm from the saved settings, so each one fires at
+     * that day's real time (prayer times shift a little every day). Returns false if nothing is saved.
+     */
+    fun restorePrayerAlarmsFromCache(
+        context: Context,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-        // 1. Reschedule prayer alarms with recalculated local timezone times
         val prayerJsonStr = prefs.getString(KEY_PRAYER_SETTINGS_JSON, null)
-        if (!prayerJsonStr.isNullOrBlank()) {
-            try {
+        if (prayerJsonStr.isNullOrBlank()) return false
+        return try {
                 val obj = JSONObject(prayerJsonStr)
                 val cachedSettings = UserSettings(
                     cityName = obj.optString("cityName", "Dhaka"),
@@ -305,11 +349,20 @@ object CompanionAlarmScheduler {
                     prayerNotifyMinutesBefore = obj.optInt("prayerNotifyMinutesBefore", 10),
                     prayerAlarmSound = obj.optString("prayerAlarmSound", "adhan")
                 )
-                syncAllPrayerAlarms(context, cachedSettings)
+                syncAllPrayerAlarms(context, cachedSettings, nowMillis)
+                true
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to restore prayer settings cache", e)
+                false
             }
-        }
+    }
+
+    fun rescheduleAllFromLocalCache(context: Context) {
+        ensureNotificationChannels(context)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        // 1. Reschedule prayer alarms with recalculated local timezone times
+        restorePrayerAlarmsFromCache(context)
 
         // 2. Reschedule task & custom alarms
         val alarmsJsonStr = prefs.getString(KEY_ALARMS_JSON, null) ?: return
