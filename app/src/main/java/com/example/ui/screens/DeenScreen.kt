@@ -54,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,9 @@ import com.example.ui.theme.CompanionTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.islamic.DuaSpeaker
+import com.example.islamic.LocalDuaSpeaker
 
 @Composable
 fun DeenScreen(
@@ -145,31 +149,22 @@ fun DeenScreen(
         onTogglePrayerDone(prayer)
     }
 
-    // On-device Android TextToSpeech for verified Dua playback
-    var ttsReady by remember { mutableStateOf(false) }
-    val tts = remember(context) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            ttsReady = (status == TextToSpeech.SUCCESS)
-        }
-        engine
-    }
-    DisposableEffect(tts) {
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
+    // Reads duas aloud: Arabic voice first, Bangla or English fallback, with a tip if a voice is missing.
+    val speaker = remember(context) { DuaSpeaker(context) }
+    DisposableEffect(speaker) {
+        onDispose { speaker.shutdown() }
     }
 
     fun speakDua(dua: VerifiedDua) {
-        if (!ttsReady) return
-        tts.language = if (s.isBangla) Locale("bn", "BD") else Locale.US
-        val textToRead = if (s.isBangla) {
-            "${dua.titleBn}. ${dua.banglaTransliteration} ${dua.banglaTranslation}"
-        } else {
-            "${dua.titleEn}. ${dua.englishTransliteration} ${dua.englishTranslation}"
-        }
-        tts.speak(textToRead, TextToSpeech.QUEUE_FLUSH, null, dua.id)
+        speaker.toggle(
+            id = dua.id,
+            arabic = dua.arabic,
+            banglaPronunciation = dua.banglaTransliteration,
+            englishPronunciation = dua.englishTransliteration,
+            banglaMeaning = dua.banglaTranslation,
+            englishMeaning = dua.englishTranslation,
+            preferBangla = s.isBangla
+        )
     }
 
     val tabs = listOf(
@@ -181,6 +176,7 @@ fun DeenScreen(
         s.tabRamadan
     )
 
+    CompositionLocalProvider(LocalDuaSpeaker provides speaker) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 124.dp),
@@ -605,7 +601,7 @@ fun DeenScreen(
             // 3: NAMAZ LEARNING
             3 -> {
                 item {
-                    NamazLearningSection(isBangla = s.isBangla)
+                    NamazGuideSection(isBangla = s.isBangla)
                 }
             }
 
@@ -637,6 +633,7 @@ fun DeenScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -649,6 +646,7 @@ private fun DuaCard(
     onPlayAudio: () -> Unit
 ) {
     val c = CompanionTheme.colors
+    val isPlaying = LocalDuaSpeaker.current?.playingId?.value == dua.id
     CompanionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -692,17 +690,17 @@ private fun DuaCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(c.accentBlueMuted)
+                        .background(if (isPlaying) c.primary else c.accentBlueMuted)
                         .border(1.dp, c.accentBlue.copy(alpha = 0.25f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = "Listen to Dua",
-                        tint = c.accentBlue,
-                        modifier = Modifier.size(19.dp)
+                        imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        contentDescription = if (isPlaying) "Stop" else "Listen to Dua",
+                        tint = if (isPlaying) c.onPrimary else c.accentBlue,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -718,15 +716,41 @@ private fun DuaCard(
             textAlign = if (centeredStyle) TextAlign.Center else TextAlign.End,
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = if (isBangla) dua.banglaTransliteration else dua.englishTransliteration,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = c.textPrimary.copy(alpha = 0.85f),
-            textAlign = if (centeredStyle) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(Modifier.height(8.dp))
+        // Bangla pronunciation (উচ্চারণ) is always shown, in both app languages
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.primarySoft.copy(alpha = 0.6f))
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "উচ্চারণ",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = c.primary
+            )
+            Text(
+                text = dua.banglaTransliteration,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = c.textPrimary,
+                textAlign = if (centeredStyle) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (!isBangla) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = dua.englishTransliteration,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    color = c.textSecondary,
+                    textAlign = if (centeredStyle) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             text = "\"${if (isBangla) dua.banglaTranslation else dua.englishTranslation}\"",

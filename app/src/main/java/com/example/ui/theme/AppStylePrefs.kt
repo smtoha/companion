@@ -31,6 +31,10 @@ object AppStylePrefs {
         }
     }
 
+    /** True once the user has picked a style at least once on this device. */
+    fun hasChosen(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY_STYLE)
+
     fun setStyle(context: Context, style: AppStyle) {
         context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -57,6 +58,8 @@ import com.example.ai.AiProvider
 import com.example.ai.CompanionVoiceAiService
 import com.example.ui.components.CompanionCard
 import com.example.ui.theme.AppStyle
+import com.example.ui.theme.AppStylePrefs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.CompanionTheme
 import com.example.ui.theme.companionColorsFor
 import kotlinx.coroutines.launch
@@ -362,4 +365,41 @@ fun AiSetupCard() {
             }
         }
     }
+}
+
+
+/**
+ * Quick style switcher (opened from the palette button on Home, and shown once on first launch).
+ * The change applies right away; Light, Dark or System mode stays in Settings.
+ */
+@Composable
+fun StylePickerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val c = CompanionTheme.colors
+    val current by remember(context) { AppStylePrefs.styleFlow(context) }.collectAsStateWithLifecycle()
+    AlertDialog(
+        onDismissRequest = {
+            AppStylePrefs.setStyle(context, current)
+            onDismiss()
+        },
+        containerColor = c.cardBg,
+        title = { Text("Choose your style", color = c.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                Text(
+                    "Tap a style to try it. You can change it any time in Settings > Appearance.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                AppStylePicker(selected = current, onSelect = { AppStylePrefs.setStyle(context, it) })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                AppStylePrefs.setStyle(context, current)
+                onDismiss()
+            }) { Text("Done", color = c.primary, fontWeight = FontWeight.Bold) }
+        }
+    )
 }

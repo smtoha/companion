@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
@@ -37,6 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +104,14 @@ fun HomeScreen(
 ) {
     val s = strings()
     val c = CompanionTheme.colors
+    val styleContext = androidx.compose.ui.platform.LocalContext.current
+    // Show the style picker once on first launch, and any time from the palette button.
+    var showStyleDialog by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(!com.example.ui.theme.AppStylePrefs.hasChosen(styleContext))
+    }
+    if (showStyleDialog) {
+        StylePickerDialog(onDismiss = { showStyleDialog = false })
+    }
     val haptic = LocalHapticFeedback.current
     val photoUrl = remember { Firebase.auth.currentUser?.photoUrl?.toString() }
 
@@ -166,6 +177,13 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    GlassIconCircleButton(
+                        icon = Icons.Filled.Palette,
+                        contentDescription = "Change style",
+                        onClick = { showStyleDialog = true },
+                        tint = c.primary,
+                        modifier = Modifier.testTag("open_style_button")
+                    )
                     GlassIconCircleButton(
                         icon = Icons.Filled.Settings,
                         contentDescription = s.settings,
